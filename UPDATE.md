@@ -1,2 +1,1 @@
-- refactor: 去除开机自启与自更新
-- feat: 增加 ani-rss-desktop 支持
+- refactor: 优化添加合集页面
