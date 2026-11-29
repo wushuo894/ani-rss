@@ -1,34 +1,46 @@
 <template>
-  <el-dialog v-model="dialogVisible" center title="Bangumi">
+  <el-dialog
+      v-model="dialogVisible"
+      center class="bgm-dialog" title="选择 Bangumi 条目" width="860px">
     <div class="bgm-dialog-content">
-      <div>
-        <div class="bgm-search-container">
-          <div class="bgm-search-input-wrapper">
-            <el-input v-model:model-value="name" @keyup.enter="search" placeholder="请输入搜索标题" clearable/>
-          </div>
-          <div class="bgm-search-spacer"></div>
-          <el-button @click="search" :loading="searchLoading" text bg icon="Search" :disabled="!name">搜索</el-button>
-        </div>
+      <div class="bgm-search-container">
+        <el-input v-model="name" class="bgm-search-input" @keyup.enter="search"
+                  placeholder="输入动画名称搜索" clearable>
+          <template #prefix>
+            <el-icon>
+              <Search/>
+            </el-icon>
+          </template>
+        </el-input>
+        <el-button type="primary" :loading="searchLoading" :disabled="!name.trim()" @click="search">
+          搜索
+        </el-button>
       </div>
-      <el-table size="small" v-model:data="list" height="500px">
-        <el-table-column prop="id" label="id" width="80"/>
-        <el-table-column label="封面" width="120">
+      <div v-if="!list.length && !searchLoading" class="bgm-empty">
+        <el-icon>
+          <Search/>
+        </el-icon>
+        <span>{{ name ? '没有找到匹配的条目' : '输入名称开始搜索' }}</span>
+      </div>
+      <el-table v-else size="default" :data="list" height="500px" class="bgm-table" stripe>
+        <el-table-column prop="id" label="ID" width="82"/>
+        <el-table-column label="封面" width="92">
           <template #default="it">
-            <img :alt="list[it.$index]['name']" :src="proxyImage(list[it.$index]['images']['large'])" height="100px"
-                 width="78px">
+            <img class="bgm-cover" :alt="it.row.name" :src="proxyImage(it.row.images?.large)" loading="lazy">
           </template>
         </el-table-column>
-        <el-table-column label="名称" width="200">
+        <el-table-column label="名称" min-width="240">
           <template #default="it">
-            <span>{{ list[it.$index]['nameCn'] ? list[it.$index]['nameCn'] : list[it.$index]['name'] }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="url" prop="url" width="240"/>
-        <el-table-column>
-          <template #default="it">
-            <div class="flex flex-center full-width">
-              <el-button bg text @click="ok(list[it.$index])">选择</el-button>
+            <div class="bgm-name">
+              <strong>{{ it.row.nameCn || it.row.name }}</strong>
+              <span v-if="it.row.nameCn && it.row.name !== it.row.nameCn">{{ it.row.name }}</span>
             </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="链接" prop="url" min-width="200" show-overflow-tooltip/>
+        <el-table-column label="" width="92" fixed="right">
+          <template #default="it">
+            <el-button type="primary" link @click="ok(it.row)">选择</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -37,6 +49,7 @@
 </template>
 <script setup>
 import {ref} from "vue";
+import {Search} from "@element-plus/icons-vue";
 import {proxyImage} from "@/js/global.js";
 import * as http from "@/js/http.js";
 
@@ -80,19 +93,89 @@ const emit = defineEmits(['callback'])
 
 <style scoped>
 .bgm-dialog-content {
-  min-height: 300px;
+  min-height: 320px;
 }
 
 .bgm-search-container {
   display: flex;
-  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
 }
 
-.bgm-search-input-wrapper {
+.bgm-search-input {
   flex: 1;
 }
 
-.bgm-search-spacer {
-  width: 4px;
+.bgm-table {
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+}
+
+.bgm-cover {
+  display: block;
+  width: 52px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+}
+
+.bgm-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bgm-name strong {
+  overflow: hidden;
+  color: var(--el-text-color-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bgm-name span {
+  overflow: hidden;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bgm-empty {
+  display: flex;
+  min-height: 280px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 14px;
+}
+
+.bgm-empty .el-icon {
+  color: var(--el-color-primary-light-3);
+  font-size: 42px;
+}
+
+@media (max-width: 700px) {
+  :deep(.bgm-dialog) {
+    width: calc(100% - 24px) !important;
+  }
+
+  .bgm-search-container {
+    padding: 8px;
+  }
+
+  .bgm-table :deep(.el-table__cell) {
+    padding: 8px 4px;
+  }
 }
 </style>

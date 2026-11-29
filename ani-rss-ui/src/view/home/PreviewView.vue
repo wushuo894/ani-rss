@@ -2,35 +2,37 @@
   <el-dialog
       v-model="dialogVisible"
       center
-      class="el-dialog-auto-width"
-      title="预览"
+      class="el-dialog-auto-width preview-dialog"
+      title="下载预览"
       @closed="resetPreview">
     <div class="items-content" v-loading="loading">
-      <div class="items-select-container">
-        <el-select v-model="selectedFilter" class="items-select" @change="clearSelection">
-          <el-option
-              v-for="filter in filters"
-              :key="filter.label"
-              :label="filter.label"
-              :value="filter.label"/>
-        </el-select>
-        <el-input v-model="previewData.downloadPath" readonly/>
-      </div>
-      <div class="items-button-container">
-        <el-button :disabled="!selectedItems.length" icon="Check" type="primary" @click="allowDownload">允许下载
-        </el-button>
-        <el-button :disabled="!selectedItems.length" icon="Close" @click="forbidDownload">禁止下载</el-button>
-        <PopconfirmView :title="deleteConfirmTitle" @confirm="deleteTorrentCache">
-          <template #reference>
-            <el-button
-                :disabled="!selectedDownloadedItems.length"
-                :loading="deleteLoading"
-                icon="Remove"
-                type="danger">
-              删除种子
-            </el-button>
-          </template>
-        </PopconfirmView>
+      <div class="items-toolbar">
+        <div class="items-select-container">
+          <el-select v-model="selectedFilter" class="items-select" @change="clearSelection">
+            <el-option
+                v-for="filter in filters"
+                :key="filter.label"
+                :label="filter.label"
+                :value="filter.label"/>
+          </el-select>
+          <el-input v-model="previewData.downloadPath" readonly/>
+        </div>
+        <div class="items-button-container">
+          <el-button :disabled="!selectedItems.length" icon="Check" type="primary" @click="allowDownload">允许下载
+          </el-button>
+          <el-button :disabled="!selectedItems.length" icon="Close" @click="forbidDownload">禁止下载</el-button>
+          <PopconfirmView :title="deleteConfirmTitle" @confirm="deleteTorrentCache">
+            <template #reference>
+              <el-button
+                  :disabled="!selectedDownloadedItems.length"
+                  :loading="deleteLoading"
+                  icon="Remove"
+                  type="danger">
+                删除种子
+              </el-button>
+            </template>
+          </PopconfirmView>
+        </div>
       </div>
       <div class="items-table-container">
         <el-table
@@ -294,12 +296,14 @@ defineExpose({show})
 <style scoped>
 .items-content {
   width: 100%;
+  min-height: 360px;
 }
 
 .items-select-container {
-  margin: 4px 0;
   display: flex;
-  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
 }
 
 .items-select {
@@ -311,13 +315,10 @@ defineExpose({show})
 }
 
 .items-button-container {
-  width: 100%;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 8px;
-  margin-bottom: 8px;
 }
 
 .items-button-container :deep(.el-button + .el-button) {
@@ -325,12 +326,65 @@ defineExpose({show})
 }
 
 .items-table-container {
-  padding: 0 12px;
+  padding: 0;
+}
+
+.items-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
+}
+
+.items-table-container :deep(.el-table) {
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+}
+
+.items-table-container :deep(.el-alert) {
+  margin-top: 10px;
 }
 
 .items-footer {
-  margin-top: 12px;
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--el-border-color-lighter);
   justify-content: space-between;
   align-items: center;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  :deep(.preview-dialog) {
+    width: calc(100% - 24px) !important;
+  }
+
+  .items-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .items-select-container {
+    flex-direction: column;
+  }
+
+  .items-select {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .items-button-container {
+    justify-content: stretch;
+  }
+
+  .items-button-container :deep(.el-button) {
+    flex: 1;
+  }
 }
 </style>

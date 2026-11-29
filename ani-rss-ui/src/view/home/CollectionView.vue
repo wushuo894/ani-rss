@@ -2,22 +2,9 @@
   <BgmView ref="bgmRef" @callback="bgmAdd"/>
   <CollectionPreviewView ref="collectionPreviewRef" v-model:data="data"/>
   <el-dialog v-model="dialogVisible"
-             class="collection-dialog"
-             width="min(760px, calc(100vw - 32px))"
-             :close-on-click-modal="false">
-    <template #header>
-      <div class="dialog-header">
-        <div class="dialog-icon">
-          <el-icon>
-            <Collection/>
-          </el-icon>
-        </div>
-        <div>
-          <h2>添加合集</h2>
-          <p>上传种子后，确认匹配规则与保存位置，再开始批量下载。</p>
-        </div>
-      </div>
-    </template>
+             title="添加合集"
+             center
+             class="collection-dialog">
     <div v-loading="loading" class="collection-body">
       <el-scrollbar>
         <div class="collection-content">
@@ -44,8 +31,8 @@
                         placeholder="请勿留空"
                         @keyup.enter="bgmRef?.show(data.ani.title)"
                     />
-                    <div style="width: 4px;"></div>
-                    <el-button :disabled="rssButtonLoading" bg icon="Search" text type="primary"
+                    <div style="width: 8px;"></div>
+                    <el-button :disabled="rssButtonLoading" icon="Search" type="primary"
                                @click="bgmRef?.show(data.ani.title)"/>
                   </div>
                   <div v-if="data.show" class="change-title-button">
@@ -87,7 +74,7 @@
                         <span v-else>{{ data.ani.themoviedbName }}</span>
                       </div>
                     </div>
-                    <div style="width: 4px;"></div>
+                    <div style="width: 8px;"></div>
                     <el-button :loading="getThemoviedbNameLoading" bg icon="Refresh" text @click="getThemoviedbName"/>
                   </div>
                 </el-form-item>
@@ -130,7 +117,7 @@
                   <div class="flex full-width">
                     <el-input v-model:model-value="data.ani.customEpisodeStr"
                               class="full-width"/>
-                    <div style="width: 4px;"></div>
+                    <div style="width: 8px;"></div>
                     <el-input-number v-model:model-value="data.ani.customEpisodeGroupIndex"/>
                   </div>
                 </el-form-item>
@@ -222,7 +209,7 @@
 <script setup>
 import {ref} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {Collection, DocumentChecked} from "@element-plus/icons-vue";
+import {DocumentChecked} from "@element-plus/icons-vue";
 import BgmView from "./BgmView.vue";
 import ExcludeView from "@/view/config/ExcludeView.vue";
 import CollectionPreviewView from "./CollectionPreviewView.vue";
@@ -537,13 +524,12 @@ defineExpose({show})
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 26px 20px;
+  padding-top: 8px;
   border-top: 1px solid var(--el-border-color-lighter);
 }
 
 .footer-actions {
   display: flex;
-  gap: 8px;
 }
 
 @media (max-width: 600px) {
@@ -583,9 +569,5 @@ defineExpose({show})
 .filename {
   max-width: 300px;
   color: var(--el-color-info);
-}
-
-.el-button + .el-button {
-  margin: 0;
 }
 </style>

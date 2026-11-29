@@ -1,7 +1,7 @@
 <template>
   <ImportAniView ref="importAniRef" @callback="getList"/>
   <DelAniView ref="delAniRef" @callback="reloadAllLists"/>
-  <el-dialog v-model="dialogVisible" center title="管理">
+  <el-dialog v-model="dialogVisible" class="manage-dialog" title="订阅管理" width="920px">
     <div class="manage-content" v-loading="loading">
       <div class="manage-header">
         <div class="manage-toolbar">
@@ -118,7 +118,7 @@
           :data="searchList"
           height="400px"
           row-key="id"
-          size="small"
+          size="default"
           stripe
           @selection-change="handleSelectionChange"
       >
@@ -169,8 +169,9 @@
           </template>
         </el-table-column>
       </el-table>
-      <div>
-        <p class="manage-count">共 {{ searchList.length }} 项</p>
+      <div class="manage-summary">
+        <span>共 {{ searchList.length }} 项</span>
+        <span v-if="hasSelection" class="manage-selected">已选择 {{ selectedIds.length }} 项</span>
       </div>
     </div>
   </el-dialog>
@@ -346,7 +347,7 @@ defineExpose({show})
 
 <style scoped>
 .manage-content {
-  min-height: 300px;
+  min-height: 360px;
 }
 
 .manage-header {
@@ -355,7 +356,11 @@ defineExpose({show})
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
 }
 
 .manage-toolbar {
@@ -374,6 +379,30 @@ defineExpose({show})
   flex-shrink: 0;
 }
 
+.manage-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  margin: 10px 4px 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.manage-selected {
+  color: var(--el-color-primary);
+}
+
+.manage-content :deep(.el-table) {
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+}
+
+.manage-content :deep(.el-table .cell) {
+  line-height: 1.5;
+}
+
 .select-width {
   width: 120px;
 }
@@ -384,6 +413,18 @@ defineExpose({show})
 }
 
 @media (max-width: 560px) {
+  :deep(.manage-dialog) {
+    width: calc(100% - 24px) !important;
+  }
+
+  .manage-header {
+    flex-direction: column;
+  }
+
+  .manage-header-actions {
+    align-self: flex-end;
+  }
+
   .manage-search {
     width: 100%;
   }

@@ -4,7 +4,7 @@
     <el-tabs v-model="activeName" type="card" @tab-remove="closeItemById">
       <el-tab-pane v-for="item in entries" :key="item.id" :name="item.id" closable>
         <template #label>
-          <span>{{ item.label }}</span>
+          <span style="margin-right: 4px;">{{ item.label }}</span>
           <el-tag v-if="item.status === 'loading'" size="small" type="info">加载中</el-tag>
           <el-tag v-else-if="item.status === 'success'" size="small" type="success">已加载</el-tag>
           <el-tag v-else-if="item.status === 'added'" size="small" type="success">已添加</el-tag>
