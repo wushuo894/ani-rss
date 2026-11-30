@@ -1,1 +1,2 @@
-- refactor: 优化添加合集页面
+- refactor: 页面优化
+- build: 更新依赖

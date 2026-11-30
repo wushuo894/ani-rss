@@ -5,7 +5,7 @@
 
     <groupId>ani.rss</groupId>
     <artifactId>ani-rss</artifactId>
-    <version>3.3.2</version>
+    <version>3.3.3</version>
 
     <name>ani-rss</name>
     <inceptionYear>2025</inceptionYear>
@@ -18,9 +18,8 @@
     <packaging>pom</packaging>
     <properties>
         <java.version>25</java.version>
-        <hutool.version>5.8.47</hutool.version>
-        <logback.version>1.6.5</logback.version>
-        <spring-ai.version>2.1.0-M1</spring-ai.version>
+        <hutool.version>5.8.48</hutool.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
     </properties>
 
     <modules>
@@ -45,17 +44,17 @@
             <dependency>
                 <groupId>org.mnode.ical4j</groupId>
                 <artifactId>ical4j</artifactId>
-                <version>4.4.0</version>
+                <version>4.5.0</version>
             </dependency>
             <dependency>
                 <groupId>org.commonmark</groupId>
                 <artifactId>commonmark</artifactId>
-                <version>0.32.0</version>
+                <version>0.33.0</version>
             </dependency>
             <dependency>
                 <groupId>wushuo.tmdb.api</groupId>
                 <artifactId>tmdb-api</artifactId>
-                <version>1.0.10</version>
+                <version>1.0.11</version>
             </dependency>
             <dependency>
                 <groupId>org.eclipse.angus</groupId>
@@ -70,7 +69,7 @@
             <dependency>
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
-                <version>1.23.2</version>
+                <version>1.24.1</version>
             </dependency>
             <dependency>
                 <groupId>com.dampcake</groupId>
@@ -82,7 +81,7 @@
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-                <version>3.2.0</version>
+                <version>3.2.1</version>
             </dependency>
 
             <!-- Spring AI -->
@@ -116,16 +115,6 @@
         </plugins>
         <pluginManagement>
             <plugins>
-                <plugin>
-                    <groupId>com.akathist.maven.plugins.launch4j</groupId>
-                    <artifactId>launch4j-maven-plugin</artifactId>
-                    <version>2.7.0</version>
-                </plugin>
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>exec-maven-plugin</artifactId>
-                    <version>3.6.4</version>
-                </plugin>
                 <plugin>
                     <groupId>com.github.eirslett</groupId>
                     <artifactId>frontend-maven-plugin</artifactId>
