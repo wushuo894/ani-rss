@@ -13,6 +13,9 @@
             }, {
               label: 'ServerChan3',
               name: 'SERVER_CHAN_3'
+            }, {
+              label: 'ServerChan Max',
+              name: 'SERVER_CHAN_MAX'
             }]"
             :key="it.name"
             :label="it.label"
@@ -20,8 +23,9 @@
         />
       </el-select>
     </SettingsItem>
-    <SettingsItem label="sendKey" v-if="notificationConfig.serverChanType === 'SERVER_CHAN'">
-      <el-input v-model="notificationConfig.serverChanSendKey" placeholder="1234567890"/>
+    <SettingsItem label="sendKey" v-if="notificationConfig.serverChanType === 'SERVER_CHAN' || notificationConfig.serverChanType === 'SERVER_CHAN_MAX'">
+      <el-input v-model="notificationConfig.serverChanSendKey"
+                :placeholder="notificationConfig.serverChanType === 'SERVER_CHAN_MAX' ? 'scx-<uid>-<secret>' : 'SCT... / sctp... / scx-...'"/>
     </SettingsItem>
     <SettingsItem label="apiUrl" v-if="notificationConfig.serverChanType === 'SERVER_CHAN_3'">
       <el-input v-model="notificationConfig.serverChan3ApiUrl"

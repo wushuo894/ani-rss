@@ -88,7 +88,7 @@ public class NotificationConfig implements Serializable {
 
 
     /**
-     * server酱类型：server酱和server酱3
+     * server酱类型：server酱、server酱3 和 server酱 Max
      */
     @Schema(description = "server酱类型")
     private ServerChanTypeEnum serverChanType;
