@@ -1,2 +1,2 @@
-- refactor: 页面优化
-- build: 更新依赖
+- refactor: 明确同集洗版的发布时间优先规则
+- refactor: 默认启用 备用RSS
