@@ -148,7 +148,7 @@ public class DefaultConfigFactory {
                 .setSeedingTimeLimit(-2)
                 .setInactiveSeedingTimeLimit(-2)
                 .setSkip5(true)
-                .setStandbyRss(false)
+                .setStandbyRss(true)
                 .setCoexist(false)
                 .setLogsMax(128)
                 .setDebug(false)
