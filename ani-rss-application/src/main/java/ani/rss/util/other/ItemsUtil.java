@@ -263,7 +263,15 @@ public class ItemsUtil {
                         log.error(e.getMessage(), e);
                     }
                     return false;
-                }).toList();
+                })
+                // 同一集按发布时间从早到晚排序，去重时保留最后发布的条目。
+                .sorted(Comparator.comparingDouble(Item::getEpisode)
+                        .thenComparingLong(it -> Optional.of(it)
+                                .map(Item::getPubDate)
+                                .map(Date::getTime)
+                                .orElse(0L))
+                )
+                .toList();
         return CollUtil.distinct(items, item -> item.getEpisode().toString(), true);
     }
 
