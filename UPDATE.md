@@ -1,2 +1,1 @@
-- refactor: 明确同集洗版的发布时间优先规则
-- refactor: 默认启用 备用RSS
+- feat: 兼容 Jellyfin 媒体库刷新 Close #751
