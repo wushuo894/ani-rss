@@ -30,6 +30,11 @@ public class Theme implements Serializable {
     private String name;
 
     /**
+     * 主题作者
+     */
+    private String author;
+
+    /**
      * 主题描述
      */
     private String description;

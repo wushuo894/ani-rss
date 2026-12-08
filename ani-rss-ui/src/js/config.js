@@ -89,6 +89,7 @@ export let configData = {
     "customCss": "",
     "theme": {
         "name": "默认",
+        "author": "",
         "description": "",
         "url": "",
         "tags": [],

@@ -13,7 +13,7 @@
             v-model="keyword"
             class="theme-search"
             clearable
-            placeholder="搜索主题名称、描述或标签…"
+            placeholder="搜索主题名称、作者、描述或标签…"
             prefix-icon="Search"/>
         <el-button
             :loading="refreshing"
@@ -82,8 +82,19 @@
               </span>
             </div>
             <p class="theme-card-desc">{{ item.description || '暂无描述' }}</p>
-            <div v-if="item.tags?.length" class="theme-card-tags">
-              <span v-for="tag in item.tags" :key="tag" class="theme-card-tag">{{ tag }}</span>
+            <div v-if="item.tags?.length || item.author" class="theme-card-foot">
+              <div v-if="item.tags?.length" class="theme-card-tags">
+                <span v-for="tag in item.tags" :key="tag" class="theme-card-tag">{{ tag }}</span>
+              </div>
+              <a
+                  v-if="item.author"
+                  class="theme-card-author"
+                  :href="`https://github.com/${encodeURIComponent(item.author)}`"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @click.stop>
+                @{{ item.author }}
+              </a>
             </div>
           </button>
         </div>
@@ -110,6 +121,7 @@ import * as http from "@/js/http.js";
 
 const DEFAULT_THEME = {
   name: '默认',
+  author: '',
   description: '使用 ANI-RSS 原生内置样式',
   url: '',
   tags: []
@@ -120,6 +132,7 @@ const props = defineProps({
     type: Object,
     default: () => ({
       name: '默认',
+      author: '',
       description: '',
       url: '',
       tags: [],
@@ -172,6 +185,7 @@ const filteredThemes = computed(() => {
     }
     const haystack = [
       item.name || '',
+      item.author || '',
       item.description || '',
       ...(item.tags || [])
     ].join(' ').toLowerCase()
@@ -203,6 +217,7 @@ const loadThemes = async (refresh = false) => {
 const selectTheme = item => {
   emit('update:modelValue', {
     name: item.name || '默认',
+    author: item.url ? (item.author || '') : '',
     description: item.url ? (item.description || '') : '',
     url: item.url || '',
     tags: Array.isArray(item.tags) ? [...item.tags] : [],
@@ -370,11 +385,34 @@ defineExpose({
   overflow: hidden;
 }
 
+.theme-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
 .theme-card-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: auto;
+  min-width: 0;
+}
+
+.theme-card-author {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.theme-card-author:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .theme-card-tag {

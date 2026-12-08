@@ -106,6 +106,14 @@
               <span class="online-theme-current" :class="{ 'is-custom': Boolean(selectedTheme.url) }">
                 {{ selectedTheme.name || '默认' }}
               </span>
+              <a
+                  v-if="selectedTheme.author"
+                  class="online-theme-author"
+                  :href="`https://github.com/${encodeURIComponent(selectedTheme.author)}`"
+                  target="_blank"
+                  rel="noopener noreferrer">
+                @{{ selectedTheme.author }}
+              </a>
               <span
                   v-for="tag in (selectedTheme.tags || []).slice(0, 3)"
                   :key="tag"
@@ -276,6 +284,7 @@ const themeDialogRef = ref()
 
 const defaultTheme = () => ({
   name: '默认',
+  author: '',
   description: '',
   url: '',
   tags: [],
@@ -487,6 +496,19 @@ const props = defineProps(['config'])
 .online-theme-current.is-custom {
   color: var(--el-color-primary);
   background: color-mix(in srgb, var(--el-color-primary) 15%, transparent);
+}
+
+.online-theme-author {
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.online-theme-author:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .online-theme-tag {
