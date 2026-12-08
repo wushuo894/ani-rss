@@ -1,19 +1,23 @@
 <template>
-  <input ref="inputRef" :accept="accept" hidden="hidden" type="file" @change="changeFile">
   <div
+      class="upload-trigger"
       @click="selectAndUpload"
       @dragenter.prevent="onDragEnter"
       @dragover.prevent="onDragOver"
       @dragleave.prevent="onDragLeave"
       @drop.prevent="onDrop"
       :class="{ 'upload-dragover': isDragOver }"
-      style="display: inline-block;"
   >
+    <input ref="inputRef" :accept="accept" hidden="hidden" type="file" @click.stop @change="changeFile">
     <slot/>
   </div>
 </template>
 
 <style scoped>
+.upload-trigger {
+  display: inline-block;
+}
+
 .upload-dragover {
   outline: 2px dashed var(--el-color-primary);
   outline-offset: 2px;

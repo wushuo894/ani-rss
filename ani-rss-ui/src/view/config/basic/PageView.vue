@@ -1,4 +1,6 @@
 <template>
+  <ThemeDialogView ref="themeDialogRef" v-model="selectedTheme"/>
+
   <el-dialog
       v-model="jsDialogVisible"
       append-to-body
@@ -90,6 +92,39 @@
                 @change="colorChange(color)"
                 @active-change="colorChange"/>
           </div>
+        </div>
+      </div>
+
+      <div class="online-theme-bar">
+        <div class="online-theme-info">
+          <span class="online-theme-icon">
+            <el-icon><Brush/></el-icon>
+          </span>
+          <div class="online-theme-copy">
+            <div class="online-theme-head">
+              <span class="online-theme-title">在线主题</span>
+              <span class="online-theme-current" :class="{ 'is-custom': Boolean(selectedTheme.url) }">
+                {{ selectedTheme.name || '默认' }}
+              </span>
+              <span
+                  v-for="tag in (selectedTheme.tags || []).slice(0, 3)"
+                  :key="tag"
+                  class="online-theme-tag">
+                {{ tag }}
+              </span>
+            </div>
+            <div class="online-theme-desc">
+              {{ selectedTheme.url ? (selectedTheme.description || selectedTheme.url) : '当前使用 ANI-RSS 默认外观，可选择在线社区主题一键切换' }}
+            </div>
+          </div>
+        </div>
+        <div class="online-theme-actions">
+          <el-button v-if="selectedTheme.url" text size="small" @click="resetTheme">
+            恢复默认
+          </el-button>
+          <el-button type="primary" plain size="small" @click="themeDialogRef?.show()">
+            选择主题
+          </el-button>
         </div>
       </div>
     </section>
@@ -185,10 +220,11 @@
 </template>
 
 <script setup>
-import {defineAsyncComponent, ref} from "vue";
+import {computed, defineAsyncComponent, ref} from "vue";
 import {Adjust, Css3Alt, Js, Moon, Sun} from "@vicons/fa";
-import {Upload} from "@element-plus/icons-vue";
+import {Brush, Upload} from "@element-plus/icons-vue";
 import {
+  applyThemeUrl,
   color,
   colorChange,
   coverClickAction,
@@ -201,6 +237,7 @@ import {
 } from "@/js/global.js";
 import {ElMessage} from "element-plus";
 import UploadView from "@/view/custom/UploadView.vue";
+import ThemeDialogView from "@/view/config/basic/ThemeDialogView.vue";
 
 const CodeEditorView = defineAsyncComponent(() => import("@/view/custom/CodeEditorView.vue"))
 
@@ -235,6 +272,30 @@ const pickColor = value => {
 
 const jsDialogVisible = ref(false)
 const cssDialogVisible = ref(false)
+const themeDialogRef = ref()
+
+const defaultTheme = () => ({
+  name: '默认',
+  description: '',
+  url: '',
+  tags: [],
+  t: 0
+})
+
+const selectedTheme = computed({
+  get: () => props.config?.theme || defaultTheme(),
+  set: value => {
+    const nextTheme = value || defaultTheme()
+    if (props.config) {
+      props.config.theme = nextTheme
+    }
+    applyThemeUrl(nextTheme.url, nextTheme.t)
+  }
+})
+
+const resetTheme = () => {
+  selectedTheme.value = defaultTheme()
+}
 
 const callback = res => {
   const {code, message} = res
@@ -358,6 +419,101 @@ const props = defineProps(['config'])
 
 .accent-swatch.is-active {
   box-shadow: 0 0 0 2px var(--el-bg-color-overlay), 0 0 0 4px var(--swatch);
+}
+
+.online-theme-bar {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.online-theme-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.online-theme-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+}
+
+.online-theme-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.online-theme-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.online-theme-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.online-theme-current {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+  background: var(--el-fill-color);
+}
+
+.online-theme-current.is-custom {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 15%, transparent);
+}
+
+.online-theme-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-light);
+}
+
+.online-theme-desc {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.online-theme-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .display-chips {
@@ -500,6 +656,15 @@ const props = defineProps(['config'])
   .layout-grid,
   .custom-cards-grid {
     grid-template-columns: 1fr;
+  }
+
+  .online-theme-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .online-theme-actions {
+    justify-content: flex-end;
   }
 }
 </style>

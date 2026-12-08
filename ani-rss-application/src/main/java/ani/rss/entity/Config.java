@@ -515,6 +515,12 @@ public class Config implements Serializable {
     private String customCss;
 
     /**
+     * 当前选中的界面主题
+     */
+    @Schema(description = "主题")
+    private Theme theme;
+
+    /**
      * 自定义JS
      */
     @Schema(description = "自定义 JS")

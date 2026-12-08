@@ -66,7 +66,7 @@
       <el-link
           class="footer-link"
           type="default"
-          :underline="false"
+          underline="never"
           href="https://docs.wushuo.top"
           target="_blank">
         使用文档
@@ -75,7 +75,7 @@
       <el-link
           class="footer-link"
           type="default"
-          :underline="false"
+          underline="never"
           href="https://github.com/wushuo894/ani-rss"
           target="_blank">
         GitHub
