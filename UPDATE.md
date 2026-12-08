@@ -1,1 +1,2 @@
-- feat: 兼容 Jellyfin 媒体库刷新 Close #751
+- feat: 页面美化
+- feat: 增加在线主题
