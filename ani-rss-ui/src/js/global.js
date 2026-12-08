@@ -50,6 +50,11 @@ const startupPage = useLocalStorage('startup-page', '/home')
 const showLastDownloadTime = useLocalStorage("show-last-download-time", true);
 
 /**
+ * 圣诞节雪花效果
+ */
+const snowEffect = useLocalStorage('snow-effect', 'auto')
+
+/**
  * 强调色
  */
 const color = useLocalStorage('--el-color-primary', '#409eff')
@@ -207,6 +212,7 @@ export {
     coverClickAction,
     startupPage,
     showLastDownloadTime,
+    snowEffect,
     color,
     colorChange,
     applyThemeUrl,

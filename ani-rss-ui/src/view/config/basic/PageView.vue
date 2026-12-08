@@ -171,6 +171,14 @@
             </template>
           </el-input-number>
         </div>
+        <div class="page-field">
+          <label class="page-field-label">圣诞节雪花效果</label>
+          <el-select v-model="snowEffect" class="full-width">
+            <el-option label="自动（12/01 - 01/01）" value="auto"/>
+            <el-option label="始终开启" value="on"/>
+            <el-option label="关闭" value="off"/>
+          </el-select>
+        </div>
       </div>
 
       <div class="display-chips">
@@ -240,6 +248,7 @@ import {
   showLastDownloadTime,
   showScore,
   showWeek,
+  snowEffect,
   startupPage,
   store,
 } from "@/js/global.js";
