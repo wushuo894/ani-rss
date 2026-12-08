@@ -28,7 +28,7 @@ const props = defineProps({
 .settings-item {
   display: grid;
   grid-template-columns: var(--settings-label-width, 130px) minmax(0, 1fr);
-  gap: 8px;
+  gap: 12px;
   width: 100%;
   min-width: 0;
   margin-bottom: 16px;
@@ -41,8 +41,8 @@ const props = defineProps({
 }
 
 .settings-item-label {
-  color: var(--el-text-color-regular);
-  font-weight: 500;
+  color: var(--el-text-color-secondary);
+  font-weight: 550;
   font-size: 13px !important;
   line-height: 32px;
   overflow-wrap: anywhere;

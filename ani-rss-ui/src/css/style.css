@@ -1,26 +1,50 @@
-/* 深色模式 */
+/* 深色模式：深炭蓝黑底色 + 通透毛玻璃层级 */
 html.dark {
-    --body-background-color: #000000;
-    --el-bg-color: #2D2E2F;
-    --el-bg-color-overlay: var(--el-bg-color);
-    --el-fill-color-blank: var(--el-bg-color);
-    --el-border-color: #414243;
-    --el-border-color-light: #4C4D4F;
+    --body-background-color: #0b0e14;
+    --el-bg-color: #151922;
+    --el-bg-color-page: #0b0e14;
+    --el-bg-color-overlay: #1a1f2b;
+    --el-fill-color-blank: transparent;
+    --el-fill-color-light: rgba(255, 255, 255, 0.045);
+    --el-fill-color-lighter: rgba(255, 255, 255, 0.03);
+    --el-border-color: rgba(255, 255, 255, 0.09);
+    --el-border-color-light: rgba(255, 255, 255, 0.07);
+    --el-border-color-lighter: rgba(255, 255, 255, 0.055);
+    --el-border-color-extra-light: rgba(255, 255, 255, 0.04);
+
+    --app-surface: rgba(22, 26, 35, 0.72);
+    --app-surface-strong: rgba(26, 31, 42, 0.86);
+    --app-surface-hover: rgba(32, 38, 52, 0.84);
+    --app-nav-surface: rgba(17, 20, 28, 0.78);
+    --app-border: rgba(255, 255, 255, 0.08);
+    --app-border-hover: rgba(255, 255, 255, 0.16);
+    --app-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --app-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
 
     .el-card {
-        border: 1px solid var(--el-border-color);
-        box-shadow: none;
+        border: 1px solid var(--app-border);
+        background-color: var(--app-surface-strong);
+        box-shadow: var(--app-inner-highlight), var(--app-shadow);
     }
 }
 
 :root {
-    --body-background-color: #f7f5fa;
+    --body-background-color: #f4f6fa;
+    --app-surface: rgba(255, 255, 255, 0.78);
+    --app-surface-strong: rgba(255, 255, 255, 0.9);
+    --app-surface-hover: rgba(255, 255, 255, 0.95);
+    --app-nav-surface: rgba(255, 255, 255, 0.82);
+    --app-border: rgba(15, 23, 42, 0.075);
+    --app-border-hover: rgba(15, 23, 42, 0.15);
+    --app-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --app-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
 
     /* 全局圆角优化：更圆润 */
     --el-border-radius-small: 8px;
     --el-border-radius-base: 12px;
     --el-border-radius-round: 24px;
     --app-dialog-border-radius: 16px;
+    --app-card-radius: 14px;
 
     /* 全局边框淡化：使用更浅的颜色 */
     --el-border-color: var(--el-border-color-lighter);
@@ -32,31 +56,116 @@ html.dark {
 
 body {
     background-color: var(--body-background-color);
+    background-image:
+        radial-gradient(640px circle at 12% 8%, color-mix(in srgb, var(--el-color-primary) 11%, transparent), transparent 62%),
+        radial-gradient(560px circle at 88% 12%, rgba(232, 104, 67, 0.07), transparent 60%),
+        radial-gradient(720px circle at 76% 92%, rgba(56, 189, 248, 0.06), transparent 66%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+html.dark body {
+    background-image:
+        radial-gradient(700px circle at 16% 6%, color-mix(in srgb, var(--el-color-primary) 16%, transparent), transparent 62%),
+        radial-gradient(620px circle at 88% 14%, rgba(232, 104, 67, 0.1), transparent 58%),
+        radial-gradient(760px circle at 72% 94%, rgba(99, 102, 241, 0.09), transparent 64%);
 }
 
 /* 折叠面板 */
 .el-collapse { /* 去除线条 */
-    --el-collapse-border-color: none;
-    --el-collapse-header-bg-color: none;
+    --el-collapse-border-color: transparent;
+    --el-collapse-header-bg-color: transparent;
+    --el-collapse-content-bg-color: transparent;
 
     .el-collapse-item {
+        .el-collapse-item__header {
+            font-weight: 600;
+            color: var(--el-text-color-primary);
+        }
+
         .el-collapse-item__content { /* 展开样式 */
             border-radius: var(--el-border-radius-base);
-            background-color: var(--el-fill-color-light);
+            background-color: var(--el-fill-color-lighter);
+            border: 1px solid var(--app-border);
             padding: var(--el-collapse-item-content-padding);
         }
 
         .el-collapse-item__wrap { /* 去除背景色 */
-            --el-collapse-content-bg-color: none;
+            --el-collapse-content-bg-color: transparent;
+            border-bottom: none;
         }
     }
 }
 
-/* 卡片 去除厚重边框，增加柔和阴影 */
+/* 输入类控件融入毛玻璃深浅表面 */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+    background-color: var(--el-fill-color-lighter);
+    box-shadow: 0 0 0 1px var(--app-border) inset;
+    transition: box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper:hover {
+    box-shadow: 0 0 0 1px var(--app-border-hover) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+    background-color: var(--app-surface-strong);
+    box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 0 3px color-mix(in srgb, var(--el-color-primary) 16%, transparent);
+}
+
+.el-input-number > span[role="button"] {
+    background-color: var(--el-fill-color-light) !important;
+    border-color: var(--app-border) !important;
+}
+
+/* 卡片 去除厚重边框，增加柔和阴影（不使用 backdrop-filter 以免影响内部 fixed 弹窗定位） */
 .el-card {
-    border: 1px solid var(--el-border-color-extra-light);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.3s ease;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface-strong);
+    box-shadow: var(--app-inner-highlight), var(--app-shadow);
+    transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+/* 表格融入卡片表面；弹窗内与固定列保持不透明底色，防止滚动时文字重叠 */
+.el-table {
+    --el-table-bg-color: transparent;
+    --el-table-tr-bg-color: transparent;
+    --el-table-header-bg-color: transparent;
+    --el-table-border-color: var(--app-border);
+    --el-table-row-hover-bg-color: var(--el-fill-color-light);
+}
+
+.el-table th.el-table__cell {
+    font-weight: 600;
+    color: var(--el-text-color-secondary);
+}
+
+.el-table .el-table-fixed-column--left,
+.el-table .el-table-fixed-column--right {
+    background-color: var(--el-bg-color);
+}
+
+.el-dialog .el-table {
+    --el-table-bg-color: var(--el-bg-color-overlay);
+    --el-table-tr-bg-color: var(--el-bg-color-overlay);
+    --el-table-header-bg-color: color-mix(in srgb, var(--el-bg-color-overlay) 95%, var(--el-text-color-primary));
+}
+
+.el-dialog .el-table .el-table-fixed-column--left,
+.el-dialog .el-table .el-table-fixed-column--right {
+    background-color: var(--el-bg-color-overlay);
+}
+
+.el-dialog .el-table th.el-table-fixed-column--left,
+.el-dialog .el-table th.el-table-fixed-column--right {
+    background-color: var(--el-table-header-bg-color);
 }
 
 /* 弹窗 */
@@ -284,13 +393,17 @@ html, body, #app {
 
 /* 分段式标签页，给 el-tabs 添加 segmented-tabs 即可使用 */
 .segmented-tabs > .el-tabs__header {
-    margin-bottom: 8px;
+    margin-bottom: 12px;
 }
 
 .segmented-tabs > .el-tabs__header .el-tabs__nav-wrap {
-    padding: 8px;
-    border-radius: 8px;
-    background: var(--el-bg-color);
+    padding: 6px;
+    border-radius: var(--app-card-radius, 14px);
+    border: 1px solid var(--app-border);
+    background: var(--app-surface);
+    box-shadow: var(--app-inner-highlight), var(--app-shadow);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .segmented-tabs > .el-tabs__header .el-tabs__nav-wrap::after,
@@ -300,22 +413,29 @@ html, body, #app {
 
 .segmented-tabs > .el-tabs__header .el-tabs__nav {
     display: flex;
-    gap: 8px;
+    gap: 6px;
 }
 
 .segmented-tabs > .el-tabs__header .el-tabs__item {
-    height: 34px;
-    padding: 0 16px !important;
-    border-radius: 6px;
+    height: 36px;
+    padding: 0 14px !important;
+    border-radius: 10px;
+    border: 1px solid transparent;
     color: var(--el-text-color-regular);
-    font-weight: 600;
-    transition: color var(--el-transition-duration-fast), background-color var(--el-transition-duration-fast);
+    font-weight: 550;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.segmented-tabs > .el-tabs__header .el-tabs__item:hover,
+.segmented-tabs > .el-tabs__header .el-tabs__item:hover {
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-light);
+}
+
 .segmented-tabs > .el-tabs__header .el-tabs__item.is-active {
     color: var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
+    font-weight: 650;
+    background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+    border-color: color-mix(in srgb, var(--el-color-primary) 26%, transparent);
 }
 
 @media (max-width: 700px) {

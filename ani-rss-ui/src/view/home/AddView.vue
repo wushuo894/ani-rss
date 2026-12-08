@@ -5,108 +5,134 @@
   <AniBTView ref="aniBTRef"/>
   <MikanView ref="mikanRef"/>
   <BgmView ref="bgmRef" @callback="bgmCallback"/>
-  <el-dialog v-model="dialogVisible" class="add-subscription-dialog" center title="添加订阅"
-             :close-on-click-modal="!rssButtonLoading"
-             :close-on-press-escape="!rssButtonLoading"
-             :show-close="!rssButtonLoading"
-  >
+  <el-dialog
+      v-model="dialogVisible"
+      append-to-body
+      align-center
+      center
+      class="add-subscription-dialog"
+      title="添加订阅"
+      width="min(640px, calc(100vw - 24px))"
+      :close-on-click-modal="!rssButtonLoading"
+      :close-on-press-escape="!rssButtonLoading"
+      :show-close="!rssButtonLoading">
     <div class="add-source-step">
-      <el-tabs v-model="activeName" class="add-source-tabs tabs-center" tab-position="top">
-        <el-tab-pane
+      <div class="source-switcher" role="tablist" aria-label="订阅源类型">
+        <button
             v-for="source in rssSources"
             :key="source.name"
-            :label="source.label"
-            :name="source.name">
-          <div class="source-panel">
-            <div class="source-heading">
-              <div class="source-identity">
-                <img :src="source.icon" :alt="source.label" class="source-icon"/>
-                <div>
-                  <h3>{{ source.label }}</h3>
-                  <el-text size="small" type="info">RSS 订阅</el-text>
-                </div>
-              </div>
-              <el-button
-                  bg
-                  text
-                  type="primary"
-                  :disabled="rssButtonLoading"
-                  @click="source.open">
-                <el-icon class="el-icon--left">
-                  <Search/>
-                </el-icon>
-                浏览 {{ source.label }}
-              </el-button>
+            type="button"
+            class="source-tab-card"
+            :class="{ 'is-active': activeName === source.name }"
+            @click="activeName = source.name">
+          <img :src="source.icon" :alt="source.label" class="source-tab-icon"/>
+          <span class="source-tab-label">{{ source.label }}</span>
+        </button>
+        <button
+            type="button"
+            class="source-tab-card"
+            :class="{ 'is-active': activeName === 'other' }"
+            @click="activeName = 'other'">
+          <span class="source-tab-glyph">
+            <el-icon><Link/></el-icon>
+          </span>
+          <span class="source-tab-label">其他</span>
+        </button>
+      </div>
+
+      <div v-if="activeSource" class="source-card">
+        <div class="source-heading">
+          <div class="source-identity">
+            <div class="source-icon-wrap">
+              <img :src="activeSource.icon" :alt="activeSource.label" class="source-icon"/>
             </div>
-            <el-form class="source-form" label-position="top" @submit.prevent>
-              <el-form-item label="RSS 地址">
-                <el-input
-                    v-model="ani.url"
-                    :autosize="{ minRows: 3, maxRows: 5 }"
-                    :disabled="rssButtonLoading"
-                    :placeholder="source.placeholder"
-                    type="textarea"/>
-              </el-form-item>
-            </el-form>
-            <el-alert
-                :closable="false"
-                show-icon
-                title="请使用单个番剧与字幕组的 RSS，聚合订阅集中更新时可能出现遗漏。"
-                type="info"/>
+            <div>
+              <h3>{{ activeSource.label }}</h3>
+              <p class="source-subtitle">RSS 订阅 · 支持直接浏览并选取番剧字幕组</p>
+            </div>
           </div>
-        </el-tab-pane>
-        <el-tab-pane label="其他" name="other">
-          <div class="source-panel other-source-panel">
-            <el-form class="source-form" label-position="top" @submit.prevent>
-              <el-form-item label="番剧名称">
-                <div class="title-search-row">
-                  <el-input
-                      v-model="ani.title"
-                      :disabled="rssButtonLoading"
-                      placeholder="请勿留空"/>
-                  <el-button
-                      aria-label="搜索 Bangumi"
-                      bg
-                      text
-                      type="primary"
-                      :disabled="rssButtonLoading"
-                      title="搜索 Bangumi"
-                      @click="bgmRef?.show(ani.title)">
-                    <el-icon class="el-icon--left">
-                      <Search/>
-                    </el-icon>
-                  </el-button>
-                </div>
-              </el-form-item>
-              <el-form-item label="Bangumi 地址">
-                <el-input
-                    v-model="ani.bgmUrl"
+          <el-button
+              type="primary"
+              plain
+              size="small"
+              icon="Search"
+              :disabled="rssButtonLoading"
+              @click="activeSource.open">
+            浏览 {{ activeSource.label }}
+          </el-button>
+        </div>
+
+        <el-form class="source-form" label-position="top" @submit.prevent>
+          <el-form-item label="RSS 地址">
+            <el-input
+                v-model="ani.url"
+                class="source-textarea"
+                resize="none"
+                :autosize="{ minRows: 3, maxRows: 5 }"
+                :disabled="rssButtonLoading"
+                :placeholder="activeSource.placeholder"
+                type="textarea"/>
+          </el-form-item>
+        </el-form>
+
+        <el-alert
+            :closable="false"
+            show-icon
+            title="请使用单个番剧与字幕组的 RSS，聚合订阅集中更新时可能出现遗漏。"
+            type="info"/>
+      </div>
+
+      <div v-else class="source-card">
+        <el-form class="source-form" label-position="top" @submit.prevent>
+          <el-form-item label="番剧名称">
+            <div class="title-search-row">
+              <el-input
+                  v-model="ani.title"
+                  :disabled="rssButtonLoading"
+                  placeholder="输入番剧名并点击右侧搜索 Bangumi"/>
+              <el-tooltip content="搜索 Bangumi" placement="top">
+                <el-button
+                    aria-label="搜索 Bangumi"
+                    type="primary"
+                    plain
+                    icon="Search"
                     :disabled="rssButtonLoading"
-                    placeholder="https://bgm.tv/subject/123456"/>
-              </el-form-item>
-              <el-form-item label="RSS 地址">
-                <el-input
-                    v-model="ani.url"
-                    :autosize="{ minRows: 3, maxRows: 5 }"
-                    :disabled="rssButtonLoading"
-                    placeholder="https://example.com/anime.xml"
-                    type="textarea"/>
-              </el-form-item>
-            </el-form>
-            <el-alert
-                :closable="false"
-                show-icon
-                title="含有磁力链接的 RSS 不支持 Aria2。"
-                type="warning"/>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
+                    @click="bgmRef?.show(ani.title)"/>
+              </el-tooltip>
+            </div>
+          </el-form-item>
+          <el-form-item label="Bangumi 地址">
+            <el-input
+                v-model="ani.bgmUrl"
+                class="source-mono-input"
+                :disabled="rssButtonLoading"
+                placeholder="https://bgm.tv/subject/123456"/>
+          </el-form-item>
+          <el-form-item label="RSS 地址">
+            <el-input
+                v-model="ani.url"
+                class="source-textarea"
+                resize="none"
+                :autosize="{ minRows: 3, maxRows: 5 }"
+                :disabled="rssButtonLoading"
+                placeholder="https://example.com/anime.xml"
+                type="textarea"/>
+          </el-form-item>
+        </el-form>
+        <el-alert
+            :closable="false"
+            show-icon
+            title="含有磁力链接的 RSS 不支持 Aria2。"
+            type="warning"/>
+      </div>
+
       <div class="action">
-        <el-button :loading="rssButtonLoading" bg text type="primary" @click="getRss">
-          下一步
-          <el-icon class="el-icon--right">
-            <ArrowRight/>
-          </el-icon>
+        <el-button bg text icon="Close" :disabled="rssButtonLoading" @click="dialogVisible = false">
+          取消
+        </el-button>
+        <el-button :loading="rssButtonLoading" type="primary" @click="getRss">
+          <span>下一步</span>
+          <el-icon class="el-icon--right"><ArrowRight/></el-icon>
         </el-button>
       </div>
     </div>
@@ -114,9 +140,9 @@
 </template>
 
 <script setup>
-import {ref} from "vue";
+import {computed, ref} from "vue";
 import {ElMessage} from "element-plus";
-import {ArrowRight, Search} from "@element-plus/icons-vue";
+import {ArrowRight, Link} from "@element-plus/icons-vue";
 import MikanView from "./MikanView.vue";
 import BgmView from "./BgmView.vue";
 import BatchAdditionView from './BatchAdditionView.vue'
@@ -160,10 +186,11 @@ const rssSources = [
 ]
 
 const dialogVisible = ref(false)
-
 const ani = ref(aniData)
-
 const rssButtonLoading = ref(false)
+const activeName = useLocalStorage('add-active-name', 'mikan')
+
+const activeSource = computed(() => rssSources.find(item => item.name === activeName.value) || null)
 
 // 手动 RSS 也交给统一弹窗串行加载并确认，不再进入 AddView 内部的第二步。
 const getRss = async () => {
@@ -178,20 +205,18 @@ const getRss = async () => {
   await batchAdditionRef.value?.openRequests([JSON.parse(JSON.stringify(ani.value))])
 }
 
-const activeName = useLocalStorage('add-active-name', 'mikan')
-
 const show = () => {
   ani.value = JSON.parse(JSON.stringify(aniData))
   dialogVisible.value = true
   rssButtonLoading.value = false
 }
 
-let bgmCallback = it => {
+const bgmCallback = it => {
   ani.value.title = it['name_cn'] ? it['name_cn'] : it['name']
   ani.value.bgmUrl = it.url
 }
 
-let batchDone = () => {
+const batchDone = () => {
   window.$reLoadList?.()
 }
 
@@ -199,109 +224,190 @@ defineExpose({show})
 </script>
 
 <style scoped>
-.add-source-tabs {
-  min-width: 0;
+.add-source-step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.source-panel {
-  min-height: 272px;
-  padding: 14px 4px 4px;
+.source-switcher {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.source-tab-card {
+  height: 44px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.source-tab-card:hover {
+  border-color: var(--app-border-hover);
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-primary);
+}
+
+.source-tab-card.is-active {
+  color: var(--el-color-primary);
+  font-weight: 650;
+  border-color: color-mix(in srgb, var(--el-color-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--el-color-primary) 11%, transparent);
+}
+
+.source-tab-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.source-tab-glyph {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  background: var(--el-fill-color-light);
+  flex-shrink: 0;
+}
+
+.source-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
 }
 
 .source-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--app-border);
 }
 
 .source-identity {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.source-icon-wrap {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.source-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
 }
 
 .source-identity h3 {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.35;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--el-text-color-primary);
 }
 
-.source-icon {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  object-fit: cover;
+.source-subtitle {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .source-form :deep(.el-form-item) {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .source-form :deep(.el-form-item__label) {
   height: auto;
-  padding-bottom: 7px;
-  color: var(--el-text-color-regular);
+  padding-bottom: 6px;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
+}
+
+.source-textarea :deep(.el-textarea__inner),
+.source-mono-input :deep(.el-input__inner) {
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .title-search-row {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr) 38px;
   gap: 8px;
 }
 
-.title-search-row .el-button {
-  width: 40px;
+.title-search-row :deep(.el-button) {
+  width: 38px;
+  padding: 0;
   margin: 0;
 }
 
-.other-source-panel {
-  min-height: 366px;
+.source-card :deep(.el-alert) {
+  border-radius: 10px;
 }
 
 .action {
   width: 100%;
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--el-border-color-extra-light);
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-border);
 }
 
-.ani-step-back {
-  margin: 0 12px 10px;
+.action :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 
 @media (max-width: 600px) {
-  .source-panel {
-    min-height: 250px;
-    padding-top: 10px;
+  .source-switcher {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .source-heading {
+    flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .source-heading .el-button {
-    max-width: 172px;
-    margin: 0;
-  }
-
-  .source-icon {
-    width: 36px;
-    height: 36px;
-  }
-
-  .other-source-panel {
-    min-height: 350px;
   }
 }
 </style>

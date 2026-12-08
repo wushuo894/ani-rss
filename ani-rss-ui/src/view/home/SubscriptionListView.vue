@@ -4,10 +4,18 @@
   <CoverView ref="coverRef"/>
   <DelAniView ref="delAniRef"/>
   <BgmRateView ref="bgmRateRef"/>
-  <div class="list-container" v-loading="loading">
+  <div class="list-container">
     <el-scrollbar class="hide-scrollbar">
       <div class="list-content">
-        <template v-if="showWeek">
+        <div v-if="loading" class="list-skeleton" aria-busy="true" aria-label="正在加载订阅列表">
+          <div v-for="(count, groupIndex) in skeletonGroups" :key="groupIndex">
+            <div v-if="showWeek" class="skeleton-week-title sk-shimmer"/>
+            <div class="grid-container cover-grid-container">
+              <AniCoverSkeletonView v-for="idx in count" :key="idx"/>
+            </div>
+          </div>
+        </div>
+        <template v-else-if="showWeek">
           <div v-for="weekItem in filterList" :key="weekItem.weekLabel">
             <h2 class="list-week-title">
               {{ weekItem.weekLabel }}
@@ -47,7 +55,7 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
+import {computed, onMounted, ref} from "vue";
 import EditAniView from "./EditAniView.vue";
 import PlayListView from "@/view/play/PlayListView.vue";
 import CoverView from "./CoverView.vue";
@@ -56,6 +64,7 @@ import BgmRateView from "./BgmRateView.vue";
 import {fromNow} from "@/js/format.js";
 import {listAni} from "@/js/http.js";
 import AniCoverView from "@/view/home/AniCoverView.vue";
+import AniCoverSkeletonView from "@/view/home/AniCoverSkeletonView.vue";
 import {showWeek} from "@/js/global.js";
 
 const props = defineProps({
@@ -76,6 +85,7 @@ const flatFilterList = ref([])
 const releaseDateList = ref([])
 
 const loading = ref(true)
+const skeletonGroups = computed(() => showWeek.value ? [8, 6] : [12])
 const changeFilterList = (text = '') => {
   let tempList = weekList.value;
   tempList = JSON.parse(JSON.stringify(tempList))
@@ -180,6 +190,45 @@ defineExpose({
 .cover-grid-container {
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   grid-gap: 24px;
+}
+
+.list-skeleton {
+  pointer-events: none;
+  user-select: none;
+}
+
+.skeleton-week-title {
+  width: 72px;
+  height: 24px;
+  margin-top: 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+}
+
+.sk-shimmer {
+  background: linear-gradient(
+      90deg,
+      var(--el-fill-color) 25%,
+      var(--el-fill-color-light) 50%,
+      var(--el-fill-color) 75%
+  );
+  background-size: 220% 100%;
+  animation: subscription-shimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes subscription-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-shimmer {
+    animation: none;
+  }
 }
 
 @media (max-width: 800px) {

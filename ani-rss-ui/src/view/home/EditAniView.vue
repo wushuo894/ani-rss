@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="downloadPathDialogVisible" align-center center width="300"
+  <el-dialog v-model="downloadPathDialogVisible" append-to-body align-center center width="340"
              @close="callback" title="移动文件">
     <div>
       <strong>
@@ -25,7 +25,7 @@
       </el-button>
     </div>
   </el-dialog>
-  <el-dialog v-model="dialogVisible" title="修改订阅" center v-if="dialogVisible">
+  <el-dialog v-model="dialogVisible" append-to-body align-center title="修改订阅" center v-if="dialogVisible">
     <AniView v-model:ani="ani" edit-mode @callback="editChange"/>
   </el-dialog>
 </template>

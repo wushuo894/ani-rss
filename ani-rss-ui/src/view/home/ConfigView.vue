@@ -2,38 +2,53 @@
   <div v-loading="loading" class="config-page app-page-layout">
     <PageHeaderView title="设置" :subtitle="activeDescription">
       <template #actions>
-        <el-button
-            class="auto-button"
-            icon="Check"
-            :disabled="loading"
-            :loading="configButtonLoading"
-            type="primary"
-            @click="saveConfig">
-          保存
-        </el-button>
+        <div v-if="!isReadOnlyTab" class="config-save-actions">
+          <span v-if="hasUnsavedChanges" class="unsaved-pill" title="按 Ctrl+S / Cmd+S 快速保存">
+            <span class="unsaved-dot"/>
+            未保存
+          </span>
+          <el-button
+              class="auto-button"
+              icon="Check"
+              :disabled="loading"
+              :loading="configButtonLoading"
+              type="primary"
+              @click="saveConfig">
+            保存
+          </el-button>
+        </div>
       </template>
     </PageHeaderView>
-    <div class="config-content app-page-content app-page-padding">
+    <div class="config-content app-page-content">
       <el-tabs v-model="activeName" class="segmented-tabs config-tabs">
         <el-tab-pane
             v-for="tab in tabs"
             :key="tab.name"
-            :label="tab.label"
             :name="tab.name"
             :lazy="true">
+          <template #label>
+            <span class="config-tab-label">
+              <el-icon class="config-tab-icon">
+                <component :is="tab.icon"/>
+              </el-icon>
+              <span>{{ tab.label }}</span>
+            </span>
+          </template>
           <el-scrollbar class="config-scrollbar">
-            <div class="tab-scroll-content">
+            <div class="tab-scroll-content app-page-padding">
               <DownloadView v-if="tab.name === 'download'" v-model:config="config"/>
-              <BasicView v-else-if="tab.name === 'basic'" v-model:config="config"/>
-              <ExcludeView
-                  v-else-if="tab.name === 'exclude'"
-                  v-model:exclude="config.exclude"
-                  :show-text="true"/>
-              <ProxyView v-else-if="tab.name === 'proxy'" v-model:config="config"/>
-              <Security v-else-if="tab.name === 'security'" :config="config"/>
-              <NotificationView v-else-if="tab.name === 'notification'" v-model:config="config"/>
-              <AfdianView v-else-if="tab.name === 'afdian'" :config="config"/>
-              <AboutView v-else-if="tab.name === 'about'" :config="config"/>
+              <div v-else class="settings-glass-card">
+                <BasicView v-if="tab.name === 'basic'" v-model:config="config"/>
+                <ExcludeView
+                    v-else-if="tab.name === 'exclude'"
+                    v-model:exclude="config.exclude"
+                    :show-text="true"/>
+                <ProxyView v-else-if="tab.name === 'proxy'" v-model:config="config"/>
+                <Security v-else-if="tab.name === 'security'" :config="config"/>
+                <NotificationView v-else-if="tab.name === 'notification'" v-model:config="config"/>
+                <AfdianView v-else-if="tab.name === 'afdian'" :config="config"/>
+                <AboutView v-else-if="tab.name === 'about'" :config="config"/>
+              </div>
             </div>
           </el-scrollbar>
         </el-tab-pane>
@@ -45,7 +60,9 @@
 <script setup>
 import {computed, onMounted, ref, watch} from "vue";
 import {useRoute} from "vue-router";
+import {useEventListener} from "@vueuse/core";
 import {ElMessage} from "element-plus";
+import {Bell, CircleClose, CoffeeCup, Connection, Download, InfoFilled, Lock, Operation} from "@element-plus/icons-vue";
 import {md5} from "js-md5";
 import ExcludeView from "@/view/config/ExcludeView.vue";
 import NotificationView from "@/view/config/NotificationView.vue";
@@ -63,20 +80,33 @@ const configButtonLoading = ref(false)
 const loading = ref(true)
 
 const config = ref(configData)
+const savedSnapshot = ref('')
 const route = useRoute()
 
 const activeName = ref('download')
 const tabs = [
-  {name: 'download', label: '下载设置', description: '下载器、目录与任务行为'},
-  {name: 'basic', label: '基本设置', description: '订阅、命名、刮削与备份'},
-  {name: 'exclude', label: '全局排除', description: '统一排除不需要的资源'},
-  {name: 'proxy', label: '代理', description: '网络代理与连接配置'},
-  {name: 'security', label: '安全', description: '账号与访问安全'},
-  {name: 'notification', label: '通知', description: '消息渠道与事件通知'},
-  {name: 'afdian', label: '捐赠', description: '支持项目持续维护'},
-  {name: 'about', label: '关于', description: '版本信息与项目链接'}
+  {name: 'download', label: '下载设置', description: '下载器、目录与任务行为', icon: Download},
+  {name: 'basic', label: '基本设置', description: '订阅、命名、刮削与备份', icon: Operation},
+  {name: 'exclude', label: '全局排除', description: '统一排除不需要的资源', icon: CircleClose},
+  {name: 'proxy', label: '代理', description: '网络代理与连接配置', icon: Connection},
+  {name: 'security', label: '安全', description: '账号与访问安全', icon: Lock},
+  {name: 'notification', label: '通知', description: '消息渠道与事件通知', icon: Bell},
+  {name: 'afdian', label: '捐赠', description: '支持项目持续维护', icon: CoffeeCup, readOnly: true},
+  {name: 'about', label: '关于', description: '版本信息与项目链接', icon: InfoFilled, readOnly: true}
 ]
-const activeDescription = computed(() => tabs.find(tab => tab.name === activeName.value)?.description || '')
+const activeTab = computed(() => tabs.find(tab => tab.name === activeName.value))
+const activeDescription = computed(() => activeTab.value?.description || '')
+const isReadOnlyTab = computed(() => Boolean(activeTab.value?.readOnly))
+const hasUnsavedChanges = computed(() => {
+  if (loading.value || !savedSnapshot.value) {
+    return false
+  }
+  try {
+    return JSON.stringify(config.value) !== savedSnapshot.value
+  } catch {
+    return false
+  }
+})
 
 // 支持从登录提醒定位页签，设置页被 KeepAlive 缓存后也能响应跳转。
 watch(() => route.query.tab, tab => {
@@ -90,6 +120,7 @@ const loadConfig = () => {
   http.config()
       .then(res => {
         config.value = res.data
+        savedSnapshot.value = JSON.stringify(res.data)
       })
       .finally(() => {
         loading.value = false
@@ -97,6 +128,9 @@ const loadConfig = () => {
 }
 
 const saveConfig = () => {
+  if (loading.value || configButtonLoading.value) {
+    return
+  }
   configButtonLoading.value = true
   let my_config = JSON.parse(JSON.stringify(config.value))
 
@@ -110,6 +144,7 @@ const saveConfig = () => {
 
   http.setConfig(my_config)
       .then(res => {
+        savedSnapshot.value = JSON.stringify(config.value)
         ElMessage.success(res.message)
         window.$reLoadList?.()
       })
@@ -118,13 +153,52 @@ const saveConfig = () => {
       })
 }
 
+useEventListener(window, 'keydown', event => {
+  if (route.path !== '/settings' || isReadOnlyTab.value) {
+    return
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    saveConfig()
+  }
+})
+
 onMounted(() => {
   loadConfig()
 })
 </script>
 <style scoped>
 .config-page {
-  padding-bottom: 8px;
+  padding-bottom: 4px;
+}
+
+.config-save-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.unsaved-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.13);
+  border: 1px solid rgba(251, 191, 36, 0.26);
+  white-space: nowrap;
+}
+
+.unsaved-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
 }
 
 .config-tabs {
@@ -136,14 +210,25 @@ onMounted(() => {
 
 .config-tabs :deep(.el-tabs__header) {
   flex-shrink: 0;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.config-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.config-tab-icon {
+  font-size: 14px;
 }
 
 .config-tabs :deep(.el-tabs__content) {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--el-bg-color);
+  background: transparent;
 }
 
 .config-tabs :deep(.el-tab-pane) {
@@ -155,20 +240,44 @@ onMounted(() => {
 }
 
 .tab-scroll-content {
-  width: min(100%, 920px);
+  width: 100%;
   min-width: 0;
-  margin: 0 auto;
-  padding: 24px 28px 40px;
+  padding-top: 4px;
+  padding-bottom: 36px;
+}
+
+.settings-glass-card {
+  width: 100%;
+  padding: 22px 26px;
+  border-radius: var(--app-card-radius, 14px);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface-strong);
+  box-shadow: var(--app-inner-highlight), var(--app-shadow);
 }
 
 .config-tabs :deep(.el-alert) {
-  border-radius: 6px;
+  border-radius: 10px;
+}
+
+@media (max-width: 800px) {
+  .config-tabs :deep(.el-tabs__header) {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
 }
 
 @media (max-width: 700px) {
   .tab-scroll-content {
-    padding: 18px 4px 30px;
+    padding-top: 4px;
+    padding-bottom: 28px;
   }
 
+  .settings-glass-card {
+    padding: 16px 14px;
+  }
+
+  .unsaved-pill {
+    display: none;
+  }
 }
 </style>

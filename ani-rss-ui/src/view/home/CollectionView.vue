@@ -1,215 +1,313 @@
 <template>
   <BgmView ref="bgmRef" @callback="bgmAdd"/>
   <CollectionPreviewView ref="collectionPreviewRef" v-model:data="data"/>
-  <el-dialog v-model="dialogVisible"
-             title="添加合集"
-             center
-             class="collection-dialog">
-    <div v-loading="loading" class="collection-body">
-      <el-scrollbar>
+  <el-dialog
+      v-model="dialogVisible"
+      append-to-body
+      align-center
+      center
+      title="添加合集"
+      width="min(740px, calc(100vw - 24px))"
+      class="collection-dialog">
+    <div v-loading="loading" class="collection-shell">
+      <div class="step-strip">
+        <div class="step is-active" :class="{ 'is-done': data.show }">
+          <span class="step-badge">
+            <el-icon v-if="data.show"><Check/></el-icon>
+            <template v-else>1</template>
+          </span>
+          <span>选择番剧</span>
+        </div>
+        <div class="step-line" :class="{ 'is-done': data.show }"/>
+        <div class="step" :class="{ 'is-active': data.show, 'is-done': Boolean(data.filename) }">
+          <span class="step-badge">
+            <el-icon v-if="data.filename"><Check/></el-icon>
+            <template v-else>2</template>
+          </span>
+          <span>上传种子</span>
+        </div>
+        <div class="step-line" :class="{ 'is-done': Boolean(data.filename) }"/>
+        <div class="step" :class="{ 'is-active': Boolean(data.filename) }">
+          <span class="step-badge">3</span>
+          <span>预览并开始</span>
+        </div>
+      </div>
+
+      <el-scrollbar max-height="min(64vh, 560px)" class="collection-scrollbar">
         <div class="collection-content">
-          <div class="step-strip">
-            <div class="step active"><b>1</b><span>选择番剧</span></div>
-            <div class="step-line"></div>
-            <div class="step" :class="{active: data.filename}"><b>2</b><span>上传种子</span></div>
-            <div class="step-line"></div>
-            <div class="step" :class="{active: data.filename}"><b>3</b><span>预览并开始</span></div>
-          </div>
-          <el-form @submit.prevent label-width="auto">
-            <div class="form-section">
-              <div class="section-heading">
-                <div><span class="section-kicker">基础信息</span>
-                  <h3>先选择要下载的番剧</h3></div>
-                <span class="section-hint">支持从 Bangumi 搜索</span>
+          <section class="collection-block">
+            <div class="block-head">
+              <div>
+                <div class="block-title">番剧信息</div>
+                <div class="block-desc">输入关键词从 Bangumi 搜索并匹配番剧元数据</div>
               </div>
-              <el-form-item label="番剧名称" class="form-item-wide">
-                <div class="full-width">
-                  <div class="flex full-width">
-                    <el-input
-                        v-model:model-value="data.ani.title"
-                        :disabled="rssButtonLoading"
-                        placeholder="请勿留空"
-                        @keyup.enter="bgmRef?.show(data.ani.title)"
-                    />
-                    <div style="width: 8px;"></div>
-                    <el-button :disabled="rssButtonLoading" icon="Search" type="primary"
-                               @click="bgmRef?.show(data.ani.title)"/>
-                  </div>
-                  <div v-if="data.show" class="change-title-button">
-                    <el-button :loading="getBgmNameLoading"
-                               bg
-                               icon="DocumentAdd" text @click="getBgmName">
-                      使用Bangumi
-                    </el-button>
-                    <el-button :disabled="data.ani.title === data.ani.themoviedbName || !data.ani.themoviedbName.length"
-                               bg
-                               icon="DocumentAdd"
-                               text
-                               @click="data.ani.title = data.ani.themoviedbName">
-                      使用TMDB
-                    </el-button>
-                  </div>
-                </div>
-              </el-form-item>
+              <span class="block-pill">步骤 1</span>
             </div>
+
+            <div class="search-row mt-12">
+              <el-input
+                  v-model:model-value="data.ani.title"
+                  :disabled="rssButtonLoading"
+                  placeholder="输入番剧名称，回车搜索 Bangumi"
+                  clearable
+                  @keyup.enter="bgmRef?.show(data.ani.title)"/>
+              <el-button
+                  :disabled="rssButtonLoading"
+                  icon="Search"
+                  type="primary"
+                  @click="bgmRef?.show(data.ani.title)">
+                搜索
+              </el-button>
+            </div>
+
             <template v-if="data.show">
-              <div class="form-section">
-                <div class="section-heading">
-                  <div><span class="section-kicker">下载配置</span>
-                    <h3>调整合集处理方式</h3></div>
-                  <span class="section-hint">可按需修改</span>
+              <div class="title-quick-row mt-10">
+                <el-button
+                    :loading="getBgmNameLoading"
+                    bg
+                    size="small"
+                    icon="DocumentAdd"
+                    text
+                    @click="getBgmName">
+                  使用 Bangumi 标题
+                </el-button>
+                <el-button
+                    :disabled="data.ani.title === data.ani.themoviedbName || !data.ani.themoviedbName?.length"
+                    bg
+                    size="small"
+                    icon="DocumentAdd"
+                    text
+                    @click="data.ani.title = data.ani.themoviedbName">
+                  使用 TMDB 标题
+                </el-button>
+              </div>
+
+              <div class="tmdb-bar mt-10">
+                <span class="tmdb-label">TMDB</span>
+                <div class="tmdb-value">
+                  <el-link
+                      v-if="data.ani?.tmdb?.id"
+                      :href="`https://www.themoviedb.org/${data.ani.ova ? 'movie' : 'tv'}/${data.ani.tmdb.id}`"
+                      target="_blank"
+                      type="primary">
+                    {{ data.ani.themoviedbName }}
+                  </el-link>
+                  <span v-else class="tmdb-empty">{{ data.ani.themoviedbName || '未匹配到 TMDB 条目' }}</span>
                 </div>
-                <el-form-item label="TMDB">
-                  <div class="flex full-width" style="justify-content: space-between;">
-                    <div class="el-input is-disabled">
-                      <div class="el-input__wrapper"
-                           style="pointer-events: auto;cursor: auto;justify-content: left;padding: 0 11px;"
-                           tabindex="-1">
-                        <el-link v-if="data.ani?.tmdb?.id"
-                                 :href="`https://www.themoviedb.org/${data.ani.ova ? 'movie' : 'tv'}/${data.ani.tmdb.id}`"
-                                 target="_blank"
-                                 type="primary">
-                          {{ data.ani.themoviedbName }}
-                        </el-link>
-                        <span v-else>{{ data.ani.themoviedbName }}</span>
-                      </div>
-                    </div>
-                    <div style="width: 8px;"></div>
-                    <el-button :loading="getThemoviedbNameLoading" bg icon="Refresh" text @click="getThemoviedbName"/>
+                <el-button
+                    :loading="getThemoviedbNameLoading"
+                    bg
+                    size="small"
+                    icon="Refresh"
+                    text
+                    title="重新匹配 TMDB"
+                    @click="getThemoviedbName"/>
+              </div>
+            </template>
+          </section>
+
+          <template v-if="data.show">
+            <section class="collection-block">
+              <div class="block-head">
+                <div>
+                  <div class="block-title">种子文件</div>
+                  <div class="block-desc">上传合集种子后可自动识别字幕组并预览重命名结果</div>
+                </div>
+                <span class="block-pill">仅支持 .torrent</span>
+              </div>
+
+              <div class="mt-12">
+                <div v-if="data.filename" class="uploaded-file-card">
+                  <span class="uploaded-file-icon">
+                    <el-icon><DocumentChecked/></el-icon>
+                  </span>
+                  <div class="uploaded-file-copy">
+                    <div class="uploaded-file-name">{{ data.filename }}</div>
+                    <div class="uploaded-file-sub">种子已解析，可直接预览或开始下载</div>
                   </div>
-                </el-form-item>
-                <el-form-item label="字幕组">
-                  <div class="form-item-flex">
-                    <el-input v-model:model-value="data.ani.subgroup" placeholder="字幕组" class="width-150"/>
+                  <div class="uploaded-file-actions">
+                    <UploadView
+                        url="api/uploadAndReadToBase64"
+                        :extensions="['torrent']"
+                        :callback="uploadCallback">
+                      <el-button bg text size="small">重选</el-button>
+                    </UploadView>
+                    <el-button bg text size="small" type="danger" icon="Delete" @click="clearTorrent"/>
                   </div>
-                </el-form-item>
-                <el-form-item label="季">
-                  <div class="form-item-flex">
-                    <el-input-number v-model:model-value="data.ani.season" :min="0" class="width-150"/>
+                </div>
+
+                <UploadView
+                    v-else
+                    class="upload-trigger-block"
+                    url="api/uploadAndReadToBase64"
+                    :extensions="['torrent']"
+                    :callback="uploadCallback">
+                  <div class="upload-drop-card">
+                    <span class="upload-drop-icon">
+                      <el-icon><UploadFilled/></el-icon>
+                    </span>
+                    <div class="upload-drop-title">点击选择并上传 Torrent 种子文件</div>
+                    <div class="upload-drop-desc">上传后自动提取字幕组名称，支持实时预览每集重命名</div>
                   </div>
-                </el-form-item>
-                <el-form-item label="集数偏移">
-                  <div class="form-item-flex">
-                    <el-input-number v-model:model-value="data.ani.offset"/>
+                </UploadView>
+              </div>
+            </section>
+
+            <section class="collection-block">
+              <div class="block-head">
+                <div>
+                  <div class="block-title">下载与重命名配置</div>
+                  <div class="block-desc">按需调整季数、集数偏移、过滤规则与保存路径</div>
+                </div>
+                <span class="block-pill">可按需修改</span>
+              </div>
+
+              <div class="grid-2 mt-12">
+                <div class="field">
+                  <label class="field-label">字幕组</label>
+                  <el-input v-model:model-value="data.ani.subgroup" placeholder="字幕组" class="full-width"/>
+                </div>
+                <div class="field">
+                  <label class="field-label">季</label>
+                  <el-input-number v-model:model-value="data.ani.season" :min="0" class="full-width"/>
+                </div>
+                <div class="field">
+                  <label class="field-label">集数偏移</label>
+                  <el-input-number v-model:model-value="data.ani.offset" class="full-width"/>
+                </div>
+                <div class="field">
+                  <label class="field-label">发行日期</label>
+                  <el-date-picker v-model="data.ani.releaseDate" class="full-date-picker"/>
+                </div>
+              </div>
+
+              <div class="grid-2 mt-12">
+                <div class="toggle-card">
+                  <div class="toggle-copy">
+                    <div class="toggle-title">全局排除</div>
+                    <div class="toggle-desc">应用系统全局排除正则</div>
                   </div>
-                </el-form-item>
-                <el-form-item label="日期">
-                  <div class="form-item-flex">
-                    <el-date-picker
-                        v-model="data.ani.releaseDate"
-                        style="max-width: 150px;"
-                    />
-                  </div>
-                </el-form-item>
-                <el-form-item label="匹配">
-                  <ExcludeView v-model:exclude="data.ani.match" :import-exclude="false"/>
-                </el-form-item>
-                <el-form-item label="排除">
-                  <ExcludeView v-model:exclude="data.ani.exclude" :import-exclude="true"/>
-                </el-form-item>
-                <el-form-item label="全局排除">
                   <el-switch v-model:model-value="data.ani['globalExclude']"/>
-                </el-form-item>
-                <el-form-item label="剧场版">
+                </div>
+                <div class="toggle-card">
+                  <div class="toggle-copy">
+                    <div class="toggle-title">剧场版 / OVA</div>
+                    <div class="toggle-desc">按单部电影或特别篇结构保存</div>
+                  </div>
                   <el-switch v-model:model-value="data.ani.ova"/>
-                </el-form-item>
-                <el-form-item label="自定义集数规则">
-                  <div class="flex full-width">
-                    <el-input v-model:model-value="data.ani.customEpisodeStr"
-                              class="full-width"/>
-                    <div style="width: 8px;"></div>
-                    <el-input-number v-model:model-value="data.ani.customEpisodeGroupIndex"/>
+                </div>
+              </div>
+
+              <div class="sub-fields mt-12">
+                <div class="field">
+                  <label class="field-label">匹配规则</label>
+                  <ExcludeView v-model:exclude="data.ani.match" :import-exclude="false"/>
+                </div>
+
+                <div class="field">
+                  <label class="field-label">排除规则</label>
+                  <ExcludeView v-model:exclude="data.ani.exclude" :import-exclude="true"/>
+                </div>
+
+                <div class="episode-grid">
+                  <div class="field">
+                    <label class="field-label">自定义集数正则</label>
+                    <el-input v-model:model-value="data.ani.customEpisodeStr" class="full-width mono-input"/>
                   </div>
-                </el-form-item>
-                <el-form-item label="下载位置">
-                  <div class="full-width">
-                    <el-input v-model:model-value="data.ani.customDownloadPathTemplate" :autosize="{ minRows: 2}"
-                              class="full-width"
-                              type="textarea"/>
+                  <div class="field">
+                    <label class="field-label">分组索引</label>
+                    <el-input-number v-model:model-value="data.ani.customEpisodeGroupIndex" class="full-width"/>
                   </div>
-                  <div style="margin-top: 6px;">
-                    <el-button :disabled="!data.ani.customDownloadPath"
-                               :loading="downloadPathLoading" bg icon="Refresh"
-                               text
-                               @click="downloadPath"/>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label class="field-label">下载位置</label>
+                    <el-button
+                        :disabled="!data.ani.customDownloadPath"
+                        :loading="downloadPathLoading"
+                        bg
+                        size="small"
+                        icon="Refresh"
+                        text
+                        @click="downloadPath">
+                      刷新路径
+                    </el-button>
                   </div>
-                </el-form-item>
-                <el-form-item label="重命名模版">
-                  <div class="full-width">
-                    <el-switch v-model="data.ani['customRenameTemplateEnable']"/>
-                    <br>
-                    <el-input v-model:model-value="data.ani['customRenameTemplate']"
-                              :disabled="!data.ani['customRenameTemplateEnable']"
-                              placeholder="${title} S${seasonFormat}E${episodeFormat}"/>
-                    <br>
+                  <el-input
+                      v-model:model-value="data.ani.customDownloadPathTemplate"
+                      :autosize="{ minRows: 2, maxRows: 4 }"
+                      class="full-width mono-textarea"
+                      type="textarea"/>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <div class="field-head-left">
+                      <label class="field-label">自定义重命名模板</label>
+                      <el-switch v-model="data.ani['customRenameTemplateEnable']" size="small"/>
+                    </div>
                     <el-link
-                        style="font-size: var(--el-font-size-extra-small)"
+                        class="doc-link"
                         type="primary"
                         href="https://docs.wushuo.top/config/basic/rename#rename-template"
                         target="_blank">
-                      详细说明
+                      详细说明 →
                     </el-link>
                   </div>
-                </el-form-item>
-                <el-form-item label="自定义标签">
-                  <CustomTagsView :config="data.ani"/>
-                </el-form-item>
-              </div>
-              <div class="form-section upload-section">
-                <div class="section-heading">
-                  <div><span class="section-kicker">种子文件</span>
-                    <h3>上传合集 Torrent</h3></div>
-                  <span class="section-hint">仅支持 .torrent</span>
+                  <el-input
+                      v-model:model-value="data.ani['customRenameTemplate']"
+                      :disabled="!data.ani['customRenameTemplateEnable']"
+                      class="full-width mono-input"
+                      placeholder="${title} S${seasonFormat}E${episodeFormat}"/>
                 </div>
-                <el-form-item label="文件" class="form-item-wide">
-                  <div v-if="data.filename" class="uploaded-file">
-                    <el-icon>
-                      <DocumentChecked/>
-                    </el-icon>
-                    <el-text line-clamp="1" class="filename">{{ data.filename }}</el-text>
-                    <el-button link type="danger" @click="clearTorrent">移除</el-button>
-                  </div>
-                  <UploadView v-else
-                              url="api/uploadAndReadToBase64"
-                              :extensions="['torrent']"
-                              :callback="uploadCallback">
-                    <el-button type="primary"
-                               icon="UploadFilled"
-                               plain class="upload-button">
-                      选择并上传种子
-                    </el-button>
-                  </UploadView>
-                </el-form-item>
+
+                <div class="field">
+                  <label class="field-label">自定义标签</label>
+                  <CustomTagsView :config="data.ani"/>
+                </div>
               </div>
-            </template>
-          </el-form>
+            </section>
+          </template>
         </div>
       </el-scrollbar>
     </div>
-    <div class="dialog-footer">
-      <span v-if="!data.filename" class="footer-hint">上传种子后可预览内容</span>
-      <span v-else class="footer-hint">已准备好，可开始下载</span>
-      <div class="footer-actions">
-        <el-button :disabled="!data.filename" plain
-                   icon="Grid"
-                   @click="collectionPreviewRef?.show">
-          预览
-        </el-button>
-        <el-button :disabled="!data.filename"
-                   :loading="startLoading"
-                   icon="Download"
-                   type="primary" @click="start">
-          开始下载
-        </el-button>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <div class="footer-status">
+          <span class="footer-dot" :class="{ 'is-ready': Boolean(data.filename) }"/>
+          <span class="footer-hint">
+            {{ !data.show ? '请先搜索并选择番剧' : (!data.filename ? '上传种子后可预览重命名内容' : '已准备好，可预览或开始下载') }}
+          </span>
+        </div>
+        <div class="footer-actions">
+          <el-button
+              :disabled="!data.filename"
+              bg
+              text
+              icon="Grid"
+              @click="collectionPreviewRef?.show">
+            预览
+          </el-button>
+          <el-button
+              :disabled="!data.filename"
+              :loading="startLoading"
+              icon="Download"
+              type="primary"
+              @click="start">
+            开始下载
+          </el-button>
+        </div>
       </div>
-    </div>
+    </template>
   </el-dialog>
 </template>
 
 <script setup>
 import {ref} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {DocumentChecked} from "@element-plus/icons-vue";
+import {Check, DocumentChecked, UploadFilled} from "@element-plus/icons-vue";
 import BgmView from "./BgmView.vue";
 import ExcludeView from "@/view/config/ExcludeView.vue";
 import CollectionPreviewView from "./CollectionPreviewView.vue";
@@ -255,11 +353,8 @@ let downloadPath = () => {
 }
 
 let collectionPreviewRef = ref()
-
 let startLoading = ref(false);
-
 let bgmRef = ref()
-
 let rssButtonLoading = ref(false)
 let loading = ref(false)
 
@@ -350,224 +445,434 @@ let getThemoviedbName = () => {
       })
 }
 
-
 defineExpose({show})
-
 </script>
 
 <style scoped>
-.change-title-button {
-  width: 100%;
-  justify-content: end;
+.collection-shell {
   display: flex;
-  margin-top: 12px;
-}
-
-.collection-dialog :deep(.el-dialog__header) {
-  margin-right: 0;
-  padding: 22px 26px 18px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.collection-dialog :deep(.el-dialog__body) {
-  padding: 0;
-}
-
-.dialog-header {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-
-.dialog-icon {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
-  font-size: 22px;
-}
-
-.dialog-header h2 {
-  margin: 0;
-  color: var(--el-text-color-primary);
-  font-size: 19px;
-  font-weight: 700;
-}
-
-.dialog-header p {
-  margin: 4px 0 0;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-}
-
-.collection-body {
-  height: min(610px, calc(100vh - 230px));
-}
-
-.collection-content {
-  padding: 20px 26px 4px;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .step-strip {
   display: flex;
   align-items: center;
-  margin-bottom: 22px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
 }
 
 .step {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 7px;
+  font-size: 12px;
+  font-weight: 550;
   color: var(--el-text-color-placeholder);
-  font-size: 13px;
   white-space: nowrap;
 }
 
-.step b {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
+.step-badge {
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--el-fill-color);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  color: var(--el-text-color-secondary);
 }
 
-.step.active {
-  color: var(--el-color-primary);
+.step.is-active {
+  color: var(--el-text-color-primary);
 }
 
-.step.active b {
+.step.is-active .step-badge {
   color: #fff;
+  border-color: transparent;
   background: var(--el-color-primary);
+}
+
+.step.is-done .step-badge {
+  color: #fff;
+  border-color: transparent;
+  background: #10b981;
 }
 
 .step-line {
   height: 1px;
   flex: 1;
-  margin: 0 10px;
-  background: var(--el-border-color);
+  margin: 0 12px;
+  background: var(--app-border);
+  transition: background-color 0.2s ease;
 }
 
-.form-section {
-  padding: 18px 18px 5px;
-  margin-bottom: 14px;
-  border: 1px solid var(--el-border-color-lighter);
+.step-line.is-done {
+  background: color-mix(in srgb, #10b981 55%, var(--app-border));
+}
+
+.collection-scrollbar {
+  padding-right: 4px;
+}
+
+.collection-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 2px 6px;
+}
+
+.collection-block {
+  padding: 14px 16px;
   border-radius: 12px;
-  background: var(--el-bg-color);
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
 }
 
-.section-heading {
+.block-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 16px;
 }
 
-.section-kicker {
-  display: block;
-  color: var(--el-color-primary);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.section-heading h3 {
-  margin: 3px 0 0;
+.block-title {
+  font-size: 13.5px;
+  font-weight: 650;
   color: var(--el-text-color-primary);
-  font-size: 15px;
+  line-height: 1.3;
 }
 
-.section-hint, .footer-hint {
+.block-desc {
+  margin-top: 2px;
+  font-size: 11.5px;
   color: var(--el-text-color-secondary);
-  font-size: 12px;
 }
 
-.form-item-wide :deep(.el-form-item__content) {
-  flex: 1;
-  min-width: 0;
+.block-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--app-border);
 }
 
-.upload-section {
-  padding-bottom: 8px;
-}
-
-.uploaded-file {
+.search-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--el-color-success-light-5);
-  border-radius: 8px;
-  color: var(--el-color-success);
-  background: var(--el-color-success-light-9);
 }
 
-.uploaded-file .filename {
+.title-quick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.title-quick-row .el-button {
+  margin-left: 0;
+}
+
+.tmdb-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+}
+
+.tmdb-label {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.tmdb-value {
   flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tmdb-empty {
+  color: var(--el-text-color-secondary);
+}
+
+.upload-trigger-block {
+  display: block;
+  width: 100%;
+}
+
+.upload-drop-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px 16px;
+  border-radius: 11px;
+  border: 1px dashed var(--app-border-hover);
+  background: var(--el-fill-color-lighter);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.upload-drop-card:hover {
+  border-color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 7%, var(--el-fill-color-lighter));
+  transform: translateY(-1px);
+}
+
+.upload-drop-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+}
+
+.upload-drop-title {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
-.upload-button {
-  min-height: 42px;
-  padding: 0 18px;
+.upload-drop-desc {
+  font-size: 11.5px;
+  color: var(--el-text-color-secondary);
 }
 
-.dialog-footer {
+.uploaded-file-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.uploaded-file-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.16);
+}
+
+.uploaded-file-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.uploaded-file-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploaded-file-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+}
+
+.uploaded-file-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.uploaded-file-actions .el-button {
+  margin-left: 0;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.episode-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 12px;
+}
+
+.sub-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--el-text-color-secondary);
+}
+
+.doc-link {
+  font-size: 12px;
+}
+
+.full-date-picker {
+  width: 100% !important;
+}
+
+.toggle-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 8px;
-  border-top: 1px solid var(--el-border-color-lighter);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+}
+
+.toggle-copy {
+  min-width: 0;
+}
+
+.toggle-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.toggle-desc {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+}
+
+.mono-input :deep(.el-input__inner),
+.mono-textarea :deep(.el-textarea__inner) {
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+.dialog-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-border);
+}
+
+.footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.footer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--el-text-color-placeholder);
+}
+
+.footer-dot.is-ready {
+  background: #34d399;
+}
+
+.footer-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .footer-actions {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-@media (max-width: 600px) {
-  .collection-content {
-    padding: 16px 14px 2px;
-  }
-
-  .collection-dialog :deep(.el-dialog__header) {
-    padding-inline: 18px;
-  }
-
-  .dialog-footer {
-    align-items: flex-start;
-    flex-direction: column;
-    padding-inline: 18px;
-  }
-
-  .footer-actions {
-    width: 100%;
-  }
-
-  .footer-actions .el-button {
-    flex: 1;
-  }
-
-  .section-hint {
-    display: none;
-  }
+.footer-actions .el-button {
+  margin-left: 0;
 }
 
-.form-item-flex {
-  width: 100%;
-  display: flex;
-  justify-content: end;
+.mt-10 {
+  margin-top: 10px;
 }
 
-.filename {
-  max-width: 300px;
-  color: var(--el-color-info);
+.mt-12 {
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .grid-2,
+  .episode-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .step-strip {
+    padding: 8px 10px;
+  }
+
+  .step-line {
+    margin: 0 6px;
+  }
 }
 </style>

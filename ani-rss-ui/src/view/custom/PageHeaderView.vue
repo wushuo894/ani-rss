@@ -33,8 +33,8 @@ defineProps({
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 24px;
-  margin-bottom: 8px;
+  margin-top: 22px;
+  margin-bottom: 12px;
 }
 
 .page-header-heading {
@@ -43,11 +43,16 @@ defineProps({
 }
 
 .page-header-title {
-  line-height: 1.4;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--el-text-color-primary);
 }
 
 .page-header-subtitle {
   display: block;
+  margin-top: 3px;
   max-width: 100%;
   overflow-wrap: anywhere;
 }

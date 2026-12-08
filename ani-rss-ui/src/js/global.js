@@ -73,7 +73,9 @@ const initTheme = () => {
         onChanged: dark => {
             // 自动根据夜间模式修改沉浸式状态栏
             const meta = document.getElementById('themeColorMeta');
-            meta.content = dark ? '#000000' : '#ffffff';
+            if (meta) {
+                meta.content = dark ? '#0b0e14' : '#f4f6fa';
+            }
         }
     })
 

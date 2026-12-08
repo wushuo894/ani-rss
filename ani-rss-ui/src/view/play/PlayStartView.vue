@@ -1,7 +1,14 @@
 <template>
-  <el-dialog v-model="dialogVisible" :title="playItem.name" center @close="onClose">
+  <el-dialog
+      v-model="dialogVisible"
+      append-to-body
+      align-center
+      center
+      width="min(880px, calc(100vw - 24px))"
+      :title="playItem.name"
+      @close="onClose">
     <div
-        class="flex-center content"
+        class="play-dialog-body"
         v-loading="loading"
         element-loading-text="正在加载播放器…">
       <component :is="playerComponent"
@@ -10,21 +17,21 @@
     </div>
   </el-dialog>
 </template>
-<script setup>
 
+<script setup>
 import {ref, shallowRef} from "vue";
 import {toApiFile} from "@/js/global.js";
 import {ElMessage} from "element-plus";
 
-let loading = ref(false);
-let dialogVisible = ref(false)
-let playItem = ref({})
+const loading = ref(false)
+const dialogVisible = ref(false)
+const playItem = ref({})
 
 // 缓存已加载的组件，避免 Vue 对组件定义进行深层响应式代理。
 const playerComponent = shallowRef()
 
-let show = async (pi) => {
-  playItem.value = {...pi};
+const show = async (pi) => {
+  playItem.value = {...pi}
   playItem.value.src = toApiFile(playItem.value.filename)
   loading.value = true
   dialogVisible.value = true
@@ -48,16 +55,15 @@ defineExpose({
   show
 })
 
-let onClose = () => {
+const onClose = () => {
   dialogVisible.value = false
   playItem.value = {}
 }
 </script>
 
 <style scoped>
-.content {
+.play-dialog-body {
   width: 100%;
-  max-height: 500px;
-  min-height: 200px;
+  min-height: 260px;
 }
 </style>

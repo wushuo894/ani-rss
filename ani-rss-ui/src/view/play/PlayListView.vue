@@ -1,50 +1,60 @@
 <template>
   <PlayStartView ref="playStartRef"/>
-  <el-dialog v-model="dialogVisible" :title="ani.title" center>
-    <div v-loading="listLoading" v-if="list.length || listLoading">
-      <el-scrollbar style="height: 500px;">
-        <div class="grid-container">
-          <div v-for="it in list">
-            <el-card shadow="never">
-              <div class="grid-item">
-                <div>
-                  <el-tooltip :content="it.title" placement="top">
-                    <el-text :line-clamp="2">
-                      {{ it.title }}
-                    </el-text>
-                  </el-tooltip>
-                  <br/>
-                  <el-text size="small" type="info">
-                    {{ it.formatSize }}&nbsp;|&nbsp;{{ it.lastModifyFormat }}
-                  </el-text>
+  <el-dialog
+      v-model="dialogVisible"
+      append-to-body
+      align-center
+      center
+      width="min(760px, calc(100vw - 24px))"
+      :title="ani.title">
+    <div v-loading="listLoading" class="playlist-wrap">
+      <template v-if="list.length || listLoading">
+        <el-scrollbar max-height="60vh" class="playlist-scrollbar">
+          <div class="episode-grid">
+            <article
+                v-for="(it, index) in list"
+                :key="it.title || index"
+                class="episode-card"
+                role="button"
+                tabindex="0"
+                @click="playStartShow(it)"
+                @keydown.enter="playStartShow(it)">
+              <div class="episode-info">
+                <el-tooltip :content="it.title" placement="top">
+                  <div class="episode-title">{{ it.title }}</div>
+                </el-tooltip>
+                <div class="episode-meta">
+                  <span>{{ it.formatSize }}</span>
+                  <span class="episode-dot">·</span>
+                  <span>{{ it.lastModifyFormat }}</span>
                 </div>
-                <el-button circle
-                           icon="VideoPlay"
-                           size="large"
-                           text
-                           type="primary"
-                           @click="playStartShow(it)"
-                />
               </div>
-            </el-card>
+              <span class="episode-play-btn" aria-hidden="true">
+                <el-icon><VideoPlay/></el-icon>
+              </span>
+            </article>
           </div>
+        </el-scrollbar>
+        <div class="playlist-footer">
+          <span class="playlist-count">共 <strong>{{ list.length }}</strong> 项</span>
+          <el-button bg text size="small" icon="Close" @click="dialogVisible = false">关闭</el-button>
         </div>
-        <div class="bottom-spacer"></div>
-      </el-scrollbar>
-      <div>
-        <p class="total-text">共 {{ list.length }} 项</p>
+      </template>
+
+      <div v-else class="playlist-empty">
+        <div class="playlist-empty-icon">
+          <el-icon><VideoPlay/></el-icon>
+        </div>
+        <div class="playlist-empty-title">暂无可播放剧集</div>
+        <div class="playlist-empty-desc">未下载集数或 Docker 路径映射存在问题</div>
       </div>
-    </div>
-    <div class="content" v-else>
-      <el-text type="danger">
-        未下载集数或 docker 映射存在问题
-      </el-text>
     </div>
   </el-dialog>
 </template>
 
 <script setup>
 import {ref} from "vue";
+import {VideoPlay} from "@element-plus/icons-vue";
 import PlayStartView from "./PlayStartView.vue";
 import {fromNow} from "@/js/format.js";
 import * as http from "@/js/http.js";
@@ -53,10 +63,10 @@ const dialogVisible = ref(false)
 const listLoading = ref(false)
 const list = ref([])
 
-let ani = ref({})
-let playStartRef = ref()
+const ani = ref({})
+const playStartRef = ref()
 
-let playStartShow = (it) => {
+const playStartShow = (it) => {
   playStartRef.value?.show(JSON.parse(JSON.stringify(it)))
 }
 
@@ -67,9 +77,10 @@ const show = (it) => {
   dialogVisible.value = true
   http.playList(it)
       .then(res => {
-        list.value = res.data.map(it => {
-          return {...it, lastModifyFormat: fromNow(it['lastModify'])}
-        })
+        list.value = res.data.map(item => ({
+          ...item,
+          lastModifyFormat: fromNow(item['lastModify'])
+        }))
       })
       .finally(() => {
         listLoading.value = false
@@ -81,38 +92,149 @@ defineExpose({
 })
 </script>
 
-
 <style scoped>
-.bottom-spacer {
-  height: 5px;
-}
-
-.content {
+.playlist-wrap {
   min-height: 200px;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
 
-.grid-container {
+.playlist-scrollbar :deep(.el-scrollbar__view) {
+  padding: 2px 6px 6px 2px;
+}
+
+.episode-grid {
   display: grid;
-  grid-gap: 5px;
-  width: 100%;
-  grid-template-columns: repeat(2, 1fr);
-  padding: 0 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.grid-item {
-  width: 100%;
+.episode-card {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.episode-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--el-color-primary) 36%, transparent);
+  background: var(--el-fill-color-light);
+}
+
+.episode-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.episode-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--el-text-color-primary);
+}
+
+.episode-meta {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-secondary);
+}
+
+.episode-dot {
+  opacity: 0.5;
+}
+
+.episode-play-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 13%, transparent);
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.episode-card:hover .episode-play-btn {
+  color: #ffffff;
+  background: var(--el-color-primary);
+  transform: scale(1.06);
+}
+
+.playlist-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--app-border);
+}
+
+.playlist-count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-secondary);
+}
+
+.playlist-count strong {
+  color: var(--el-text-color-primary);
+}
+
+.playlist-empty {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.playlist-empty-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.24);
   margin-bottom: 4px;
 }
 
-.total-text {
-  margin: 6px;
-  text-align: end;
+.playlist-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.playlist-empty-desc {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+@media (max-width: 600px) {
+  .episode-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

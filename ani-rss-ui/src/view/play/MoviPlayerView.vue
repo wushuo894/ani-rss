@@ -1,115 +1,163 @@
 <template>
-  <div>
-    <movi-player
-        class="movi-app"
-        :src="playItem.src"
-        :controls="true"/>
-    <div class="flex" style="justify-content: end;">
-      <el-dropdown>
-        <el-button bg text icon="MoreFilled"/>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item @click="openUrl(`potplayer://${playItem.src}`)">
-              <el-text>
-                <el-icon>
-                  <img alt="PotPlayer" class="el-icon--left icon" src="@/icon/icon-PotPlayer.webp"/>
-                </el-icon>
-                Pot
-              </el-text>
-            </el-dropdown-item>
-            <el-dropdown-item @click="openUrl(`vlc://${playItem.src}`)">
-              <el-text>
-                <el-icon>
-                  <img alt="VLC" class="el-icon--left icon" src="@/icon/icon-VLC.webp"/>
-                </el-icon>
-                VLC
-              </el-text>
-            </el-dropdown-item>
-            <el-dropdown-item
-                @click="openUrl(`iina://weblink?url=${encodeUrl(playItem.src)}&mpv_force-media-title=${playItem.name}`)">
-              <el-text>
-                <el-icon>
-                  <img alt="IINA" class="el-icon--left icon" src="@/icon/icon-IINA.webp"/>
-                </el-icon>
-                IINA
-              </el-text>
-            </el-dropdown-item>
-            <el-dropdown-item @click="openUrl(`mpvplay://${playItem.src}&mpv_force-media-title=${playItem.name}`)">
-              <el-text>
-                <el-icon>
-                  <img alt="MPV" class="el-icon--left icon" src="@/icon/icon-MPV.webp"/>
-                </el-icon>
-                MPV
-              </el-text>
-            </el-dropdown-item>
-            <el-dropdown-item
-                @click="openUrl(`infuse://x-callback-url/play?url=${encodeUrl(playItem.src)}&filename=${playItem.name}`)">
-              <el-text>
-                <el-icon>
-                  <img alt="Infuse" class="el-icon--left icon" src="@/icon/icon-Infuse.png"/>
-                </el-icon>
-                Infuse
-              </el-text>
-            </el-dropdown-item>
-          </el-dropdown-menu>
-          <el-dropdown-item @click="openUrl(`ddplay:${encodeUrl(playItem.src)}|filePath=${playItem.name}`)">
-            <el-text>
-              <el-icon>
-                <img alt="DandanPlay" class="el-icon--left icon" src="@/icon/icon-DandanPlay.webp"/>
-              </el-icon>
-              弹弹Play
-            </el-text>
-          </el-dropdown-item>
-          <el-dropdown-item @click="openUrl(`anix://openVideo/${encodeUrl(playItem.src)}`)">
-            <el-text>
-              <el-icon>
-                <img alt="AnimacX" class="el-icon--left icon" src="@/icon/icon-AnimacX.webp"/>
-              </el-icon>
-              AnimacX
-            </el-text>
-          </el-dropdown-item>
-          <el-dropdown-item
-              @click="openUrl(`SenPlayer://x-callback-url/play?url=${encodeUrl(playItem.src)}&name=${playItem.name}`)">
-            <el-text>
-              <el-icon>
-                <img alt="SenPlayer" class="el-icon--left icon" src="@/icon/icon-SenPlayer.webp"/>
-              </el-icon>
-              SenPlayer
-            </el-text>
-          </el-dropdown-item>
-        </template>
-      </el-dropdown>
+  <div class="movi-wrapper">
+    <div class="movi-stage">
+      <movi-player
+          class="movi-app"
+          :src="playItem.src"
+          :controls="true"/>
+    </div>
+
+    <div class="external-bar">
+      <div class="external-bar-header">
+        <span class="external-bar-title">外部播放器</span>
+        <el-button size="small" bg text icon="CopyDocument" @click="copyStreamUrl">
+          复制播放链接
+        </el-button>
+      </div>
+      <div class="external-player-list">
+        <button
+            v-for="player in externalPlayers"
+            :key="player.name"
+            type="button"
+            class="external-player-chip"
+            @click="openUrl(player.url(playItem))">
+          <img :alt="player.name" class="player-icon" :src="player.icon"/>
+          <span>{{ player.name }}</span>
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import 'movi-player'
+import {ElMessage} from "element-plus";
+import iconPotPlayer from "@/icon/icon-PotPlayer.webp";
+import iconVLC from "@/icon/icon-VLC.webp";
+import iconIINA from "@/icon/icon-IINA.webp";
+import iconMPV from "@/icon/icon-MPV.webp";
+import iconInfuse from "@/icon/icon-Infuse.png";
+import iconDandanPlay from "@/icon/icon-DandanPlay.webp";
+import iconAnimacX from "@/icon/icon-AnimacX.webp";
+import iconSenPlayer from "@/icon/icon-SenPlayer.webp";
 
 const props = defineProps(['playItem'])
 
-let openUrl = (url) => {
+const encodeUrl = (str) => encodeURIComponent(str || '')
+
+const externalPlayers = [
+  {name: 'PotPlayer', icon: iconPotPlayer, url: item => `potplayer://${item.src}`},
+  {name: 'VLC', icon: iconVLC, url: item => `vlc://${item.src}`},
+  {name: 'IINA', icon: iconIINA, url: item => `iina://weblink?url=${encodeUrl(item.src)}&mpv_force-media-title=${item.name}`},
+  {name: 'MPV', icon: iconMPV, url: item => `mpvplay://${item.src}&mpv_force-media-title=${item.name}`},
+  {name: 'Infuse', icon: iconInfuse, url: item => `infuse://x-callback-url/play?url=${encodeUrl(item.src)}&filename=${item.name}`},
+  {name: '弹弹Play', icon: iconDandanPlay, url: item => `ddplay:${encodeUrl(item.src)}|filePath=${item.name}`},
+  {name: 'AnimacX', icon: iconAnimacX, url: item => `anix://openVideo/${encodeUrl(item.src)}`},
+  {name: 'SenPlayer', icon: iconSenPlayer, url: item => `SenPlayer://x-callback-url/play?url=${encodeUrl(item.src)}&name=${item.name}`}
+]
+
+const openUrl = (url) => {
   window.open(url)
 }
 
-let encodeUrl = (str) => {
-  return encodeURIComponent(str);
+const copyStreamUrl = async () => {
+  if (!props.playItem?.src) {
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(props.playItem.src)
+    ElMessage.success('已复制播放链接')
+  } catch {
+    const input = document.createElement('input')
+    input.value = props.playItem.src
+    document.body.appendChild(input)
+    input.select()
+    document.execCommand('copy')
+    document.body.removeChild(input)
+    ElMessage.success('已复制播放链接')
+  }
 }
-
 </script>
 
 <style scoped>
-.movi-app {
-  display: block;
-  width: 700px;
-  height: 450px;
-  max-width: calc(100vw - 48px);
-  max-height: calc(56.25vw - 27px);
-  margin-bottom: 8px;
+.movi-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.icon {
-  height: 14px;
-  width: 14px;
+.movi-stage {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 62vh;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: #06080c;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+}
+
+.movi-app {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.external-bar {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+}
+
+.external-bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.external-bar-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--el-text-color-secondary);
+}
+
+.external-player-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.external-player-chip {
+  height: 32px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--el-text-color-regular);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.external-player-chip:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--el-color-primary) 36%, transparent);
+  background: var(--app-surface-hover);
+  color: var(--el-text-color-primary);
+}
+
+.player-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
 }
 </style>

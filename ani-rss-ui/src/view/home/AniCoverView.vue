@@ -13,10 +13,12 @@
         </el-icon>
       </div>
       <button v-if="scoreText" class="cover-score" type="button" @click.stop="emit('rate', item)">
+        <span class="cover-score-star">★</span>
         <span>{{ scoreText }}</span>
       </button>
-      <div v-if="!item.enable" class="cover-disabled-label">
-        未启用
+      <div v-if="!item.enable || hasStandbyRss" class="cover-top-badges">
+        <span v-if="!item.enable" class="cover-badge is-disabled">未启用</span>
+        <span v-if="hasStandbyRss" class="cover-badge is-standby">备用RSS</span>
       </div>
       <div class="cover-overlay">
         <el-text class="cover-title" line-clamp="2" @click.stop="openBgmUrl(item)">
@@ -28,6 +30,9 @@
             <span class="cover-subgroup">{{ subgroupText }}</span>
           </div>
         </div>
+      </div>
+      <div v-if="episodePercent !== null" class="cover-progress" aria-hidden="true">
+        <span class="cover-progress-fill" :style="{ width: `${episodePercent}%` }"/>
       </div>
       <div class="cover-actions" :class="{'is-open': actionsVisible}">
         <el-dropdown trigger="click"
@@ -110,20 +115,15 @@
       </div>
     </div>
     <div class="cover-below-meta">
-      <el-tag size="small" type="danger">
-        {{ item.ova ? 'ova' : 'tv' }}
-      </el-tag>
-      <el-tag size="small" type="warning">
-        {{ episodeText }}
-      </el-tag>
-      <el-tag v-if="hasStandbyRss"
-              size="small" type="primary">
-        备用RSS
-      </el-tag>
-      <el-tag v-if="showLastDownloadTime"
-              size="small" type="info">
+      <div class="cover-below-left">
+        <span class="cover-type-pill" :class="{ 'is-ova': item.ova }">
+          {{ item.ova ? 'OVA' : 'TV' }}
+        </span>
+        <span class="cover-episode-text">{{ episodeText }}</span>
+      </div>
+      <span v-if="showLastDownloadTime" class="cover-update-text" :title="updateText">
         {{ updateText }}
-      </el-tag>
+      </span>
     </div>
   </div>
 </template>
@@ -154,6 +154,15 @@ const episodeText = computed(() => {
   const current = props.item.currentEpisodeNumber || 0
   const total = props.item.totalEpisodeNumber || '*'
   return `${current}/${total}`
+})
+
+const episodePercent = computed(() => {
+  const total = Number(props.item.totalEpisodeNumber)
+  if (!Number.isFinite(total) || total <= 0) {
+    return null
+  }
+  const current = Number(props.item.currentEpisodeNumber) || 0
+  return Math.max(0, Math.min(100, Math.round((current / total) * 100)))
 })
 
 const updateText = computed(() => {
@@ -211,9 +220,15 @@ const emit = defineEmits(['edit', 'playlist', 'cover', 'del', 'rate'])
   width: 100%;
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 8px;
+  border: 1px solid var(--app-border, var(--el-border-color-light));
+  border-radius: 12px;
   background-color: var(--el-fill-color-light);
+  transition: border-color 0.22s ease, box-shadow 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cover-image-container:not(.is-disabled):hover {
+  border-color: var(--app-border-hover, var(--el-border-color));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
 }
 
 .cover-image-container:after {
@@ -223,9 +238,10 @@ const emit = defineEmits(['edit', 'playlist', 'cover', 'del', 'rate'])
   pointer-events: none;
   background: linear-gradient(
       180deg,
-      rgba(0, 0, 0, 0.04) 38%,
-      rgba(0, 0, 0, 0.36) 68%,
-      rgba(0, 0, 0, 0.78) 100%
+      rgba(0, 0, 0, 0.02) 30%,
+      rgba(0, 0, 0, 0.3) 56%,
+      rgba(0, 0, 0, 0.72) 78%,
+      rgba(0, 0, 0, 0.92) 100%
   );
 }
 
@@ -235,11 +251,11 @@ const emit = defineEmits(['edit', 'playlist', 'cover', 'del', 'rate'])
   display: block;
   object-fit: cover;
   cursor: pointer;
-  transition: filter 0.18s ease, transform 0.18s ease;
+  transition: filter 0.22s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cover-image-container:not(.is-disabled):hover .cover-image {
-  transform: scale(1.03);
+  transform: scale(1.045);
 }
 
 .cover-image-container.is-disabled .cover-image {
@@ -262,36 +278,71 @@ const emit = defineEmits(['edit', 'playlist', 'cover', 'del', 'rate'])
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   min-width: 24px;
-  height: 20px;
+  height: 22px;
   padding: 0 7px;
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 500;
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: pointer;
-  background-color: var(--el-color-primary);
+  background: rgba(12, 16, 24, 0.62);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  transition: background-color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
 }
 
-.cover-disabled-label {
+.cover-score:hover {
+  background: rgba(12, 16, 24, 0.82);
+  border-color: rgba(251, 191, 36, 0.45);
+  transform: scale(1.05);
+}
+
+.cover-score-star {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.cover-top-badges {
   position: absolute;
   left: 8px;
   top: 8px;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.cover-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 22px;
+  height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 10px;
+  font-weight: 600;
   line-height: 1;
-  background-color: rgba(96, 98, 102, 0.92);
   white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.cover-badge.is-disabled {
+  background: rgba(60, 64, 72, 0.82);
+}
+
+.cover-badge.is-standby {
+  background: rgba(12, 16, 24, 0.56);
+  color: #93c5fd;
+  border-color: rgba(147, 197, 253, 0.28);
 }
 
 .cover-overlay {
@@ -300,12 +351,31 @@ const emit = defineEmits(['edit', 'playlist', 'cover', 'del', 'rate'])
   right: 0;
   bottom: 0;
   z-index: 1;
-  min-height: 92px;
+  min-height: 98px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 42px 8px 8px;
+  padding: 40px 9px 11px;
   box-sizing: border-box;
+}
+
+.cover-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.cover-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, var(--el-color-primary), color-mix(in srgb, var(--el-color-primary) 65%, #38bdf8));
+  transition: width 0.3s ease;
 }
 
 .cover-actions {
@@ -366,15 +436,58 @@ const emit = defineEmits(['edit', 'playlist', 'cover', 'del', 'rate'])
 }
 
 .cover-below-meta {
-  margin-top: 3px;
+  margin-top: 7px;
+  padding: 0 2px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   width: 100%;
+  min-height: 20px;
+}
 
-  .el-tag {
-    border: 1px solid var(--el-border-color);
-  }
+.cover-below-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.cover-type-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.cover-type-pill.is-ova {
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.16);
+}
+
+.cover-episode-text {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-regular);
+  white-space: nowrap;
+}
+
+.cover-update-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-secondary);
 }
 
 .cover-meta-fixed {

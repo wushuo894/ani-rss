@@ -11,7 +11,7 @@
               v-model="title"
               class="subscription-search"
               clearable
-              placeholder="搜索"
+              placeholder="搜索番剧标题或拼音…"
               prefix-icon="Search"
               @clear="changeFilterList"
               @input="changeFilterList"/>
@@ -19,47 +19,72 @@
               v-model:model-value="releaseDate"
               class="subscription-select"
               clearable
-              placeholder="日期"
+              placeholder="全部日期"
               @change="selectChange">
             <el-option v-for="it in releaseDateList"
                        :key="it"
                        :label="it"
                        :value="it"/>
           </el-select>
-          <el-select
-              v-model:model-value="enable"
-              class="subscription-select"
-              @change="selectChange">
-            <el-option v-for="selectItem in enableSelect"
-                       :key="selectItem.label"
-                       :label="selectItem.label"
-                       :value="selectItem.label"/>
-          </el-select>
+          <div class="subscription-status-pills" role="tablist" aria-label="订阅状态筛选">
+            <button
+                v-for="selectItem in enableSelect"
+                :key="selectItem.label"
+                type="button"
+                class="status-pill-btn"
+                :class="{ 'is-active': enable === selectItem.label }"
+                @click="selectEnable(selectItem.label)">
+              {{ selectItem.label }}
+            </button>
+          </div>
         </div>
         <div class="subscription-actions">
-          <el-dropdown trigger="click">
-            <el-button aria-label="添加" type="primary" class="auto-button" icon="Plus">
-              添加
-            </el-button>
+          <el-dropdown
+              split-button
+              type="primary"
+              trigger="click"
+              placement="bottom-end"
+              class="add-split-dropdown"
+              @click="addRef?.show">
+            <span class="add-split-label">
+              <el-icon><Plus/></el-icon>
+              <span class="add-split-text">添加</span>
+            </span>
             <template #dropdown>
-              <el-dropdown-menu>
+              <el-dropdown-menu class="add-dropdown-menu">
                 <el-dropdown-item @click="addRef?.show">
-                  添加订阅
+                  <div class="add-menu-item">
+                    <span class="add-menu-icon is-primary">
+                      <el-icon><DocumentAdd/></el-icon>
+                    </span>
+                    <div class="add-menu-copy">
+                      <div class="add-menu-title">添加订阅</div>
+                      <div class="add-menu-desc">订阅连载番剧 RSS 自动追更</div>
+                    </div>
+                  </div>
                 </el-dropdown-item>
                 <el-dropdown-item @click="collectionRef?.show">
-                  添加合集
+                  <div class="add-menu-item">
+                    <span class="add-menu-icon is-accent">
+                      <el-icon><FolderAdd/></el-icon>
+                    </span>
+                    <div class="add-menu-copy">
+                      <div class="add-menu-title">添加合集</div>
+                      <div class="add-menu-desc">下载已完结番剧整季合集</div>
+                    </div>
+                  </div>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
           <el-button aria-label="刷新"
                      :loading="refreshLoading"
-                     class="auto-button"
+                     class="auto-button sub-glass-btn"
                      icon="Refresh"
                      @click="confirmRefreshAni">
             刷新
           </el-button>
-          <el-button aria-label="管理" @click="manageRef?.show" class="auto-button" icon="Fold">
+          <el-button aria-label="管理" @click="manageRef?.show" class="auto-button sub-glass-btn" icon="Fold">
             管理
           </el-button>
         </div>
@@ -76,6 +101,7 @@
 <script setup>
 import {onMounted, ref} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
+import {DocumentAdd, FolderAdd, Plus} from "@element-plus/icons-vue";
 import {useLocalStorage} from "@vueuse/core";
 import SubscriptionListView from "@/view/home/SubscriptionListView.vue";
 import AddView from "@/view/home/AddView.vue";
@@ -112,6 +138,14 @@ const filter = ref(() => true)
 
 const changeFilterList = () => {
   listRef.value?.changeFilterList(title.value)
+}
+
+const selectEnable = label => {
+  if (enable.value === label) {
+    return
+  }
+  enable.value = label
+  selectChange()
 }
 
 const selectChange = () => {
@@ -173,8 +207,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 10px;
+  gap: 10px;
+  padding-bottom: 12px;
 }
 
 .subscription-filters,
@@ -187,6 +221,7 @@ onMounted(() => {
 
 .subscription-filters {
   flex: 1;
+  flex-wrap: wrap;
 }
 
 .subscription-actions {
@@ -201,15 +236,140 @@ onMounted(() => {
   margin: 0;
 }
 
+.add-split-dropdown :deep(.el-button-group) {
+  display: inline-flex;
+}
+
+.add-split-dropdown :deep(.el-button-group > .el-button:first-child) {
+  border-radius: var(--el-border-radius-base) 0 0 var(--el-border-radius-base);
+}
+
+.add-split-dropdown :deep(.el-button-group > .el-button:last-child) {
+  border-radius: 0 var(--el-border-radius-base) var(--el-border-radius-base) 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.add-split-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-split-label :deep(.el-icon + span) {
+  margin-left: 0;
+}
+
+.add-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px;
+  min-width: 196px;
+}
+
+.add-menu-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.add-menu-icon .el-icon {
+  margin: 0 !important;
+}
+
+.add-menu-icon.is-primary {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+}
+
+.add-menu-icon.is-accent {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.15);
+}
+
+.add-menu-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.add-menu-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.add-menu-desc {
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+}
+
+.sub-glass-btn {
+  border-color: var(--app-border);
+  background: var(--app-surface);
+}
+
+.sub-glass-btn:hover {
+  border-color: var(--app-border-hover);
+  background: var(--app-surface-hover);
+}
+
 .subscription-search {
-  width: 220px;
+  width: 240px;
 }
 
 .subscription-select {
-  width: 128px;
+  width: 126px;
 }
 
-@media (max-width: 900px) {
+.subscription-status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+
+.status-pill-btn {
+  height: 26px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--el-text-color-regular);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.status-pill-btn:hover {
+  color: var(--el-text-color-primary);
+  background: var(--el-fill-color-light);
+}
+
+.status-pill-btn.is-active {
+  color: var(--el-color-primary);
+  font-weight: 650;
+  background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--el-color-primary) 26%, transparent);
+}
+
+@media (max-width: 960px) {
   .subscription-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -220,31 +380,40 @@ onMounted(() => {
     width: 100%;
   }
 
-  .subscription-filters {
-    flex-wrap: wrap;
-  }
-
   .subscription-actions {
     justify-content: flex-end;
   }
 
   .subscription-search {
-    width: 100%;
+    flex: 1 1 200px;
+    width: auto;
   }
 
   .subscription-select {
-    flex: 1 1 120px;
+    flex: 0 1 130px;
   }
 }
 
 @media (max-width: 560px) {
-  .subscription-toolbar {
-    padding-bottom: 8px;
+  .subscription-search,
+  .subscription-select,
+  .subscription-status-pills {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .subscription-status-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .subscription-actions {
     justify-content: flex-end;
-    gap: 4px;
+    gap: 6px;
+  }
+
+  .add-split-text {
+    display: none;
   }
 }
 </style>

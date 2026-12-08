@@ -41,6 +41,19 @@
           <span>设置</span>
         </el-menu-item>
       </el-menu>
+      <div class="app-nav-footer">
+        <button
+            class="theme-toggle-btn"
+            type="button"
+            :title="isDark ? '切换浅色模式' : '切换深色模式'"
+            @click="toggleDark">
+          <el-icon>
+            <Sunny v-if="isDark"/>
+            <Moon v-else/>
+          </el-icon>
+          <span>{{ isDark ? '浅色' : '深色' }}</span>
+        </button>
+      </div>
     </aside>
     <main class="app-main">
       <RouterView v-slot="{ Component }">
@@ -68,14 +81,18 @@
 
 <script setup>
 import {onMounted, ref} from "vue";
-import {useLocalStorage} from "@vueuse/core";
+import {useDark, useLocalStorage} from "@vueuse/core";
 import {RouterView, useRoute, useRouter} from "vue-router";
-import {Collection, Download, House, Setting, Tickets} from "@element-plus/icons-vue";
+import {Collection, Download, House, Moon, Setting, Sunny, Tickets} from "@element-plus/icons-vue";
 import {initLayout} from "@/js/global.js";
 import * as http from "@/js/http.js";
 
 const route = useRoute()
 const router = useRouter()
+const isDark = useDark()
+const toggleDark = () => {
+  isDark.value = !isDark.value
+}
 const defaultLoginDialogVisible = ref(false)
 // 在当前浏览器持久化提醒偏好，刷新页面或重新登录后仍然生效。
 const hideDefaultLoginReminder = useLocalStorage('hide-default-login-reminder', false)
@@ -128,45 +145,117 @@ onMounted(() => {
 }
 
 .app-nav {
-  width: 132px;
+  width: 148px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--el-bg-color);
+  background: var(--app-nav-surface);
+  border-right: 1px solid var(--app-border);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
 .app-brand {
-  height: 80px;
+  height: 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--el-text-color-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .app-logo {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(0 4px 12px rgba(232, 104, 67, 0.28));
+  transition: transform 0.22s ease;
+}
+
+.app-brand:hover .app-logo {
+  transform: scale(1.06);
 }
 
 .app-menu {
   flex: 1;
   border: 0;
   background: none;
+  padding: 4px 0;
 }
 
 .app-menu :deep(.el-menu-item) {
-  height: 46px;
-  margin: 8px 12px;
-  border-radius: 8px;
-  border: none !important;
+  position: relative;
+  height: 44px;
+  margin: 6px 12px;
+  padding: 0 12px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  border: 1px solid transparent !important;
+  color: var(--el-text-color-regular);
+  font-weight: 500;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.app-menu :deep(.el-menu-item .el-icon) {
+  margin-right: 0;
+}
+
+.app-menu :deep(.el-menu-item:hover) {
+  background-color: var(--el-fill-color-light);
+  color: var(--el-text-color-primary);
 }
 
 .app-menu :deep(.el-menu-item.is-active) {
-  background-color: var(--el-menu-hover-bg-color);
+  color: var(--el-color-primary);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--el-color-primary) 13%, transparent);
+  border-color: color-mix(in srgb, var(--el-color-primary) 24%, transparent) !important;
+}
+
+.app-menu :deep(.el-menu-item.is-active)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 0 999px 999px 0;
+  background: var(--el-color-primary);
+}
+
+.app-nav-footer {
+  padding: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.theme-toggle-btn {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--el-fill-color-light);
+  border-color: var(--app-border-hover);
+  color: var(--el-text-color-primary);
 }
 
 .app-main {
@@ -189,10 +278,16 @@ onMounted(() => {
     z-index: 10;
     width: 100%;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    border-top: 1px solid var(--el-border-color-light);
+    border-right: none;
+    border-top: 1px solid var(--app-border);
   }
 
-  .app-brand {
+  .app-brand,
+  .app-nav-footer {
+    display: none;
+  }
+
+  .app-menu :deep(.el-menu-item.is-active)::before {
     display: none;
   }
 
