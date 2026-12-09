@@ -90,108 +90,135 @@
     </section>
 
     <section class="proxy-block">
-      <div class="proxy-block-heading">
-        <h4>连通性测试</h4>
-        <span>选择常用站点或输入自定义 URL 验证代理响应与延迟</span>
-      </div>
-      <div class="proxy-test-container">
-        <div class="proxy-test-controls">
-          <el-select
-              v-model:model-value="url"
-              class="proxy-test-select"
-              filterable
-              allow-create
-              default-first-option
-              clearable
-              placeholder="选择或输入测试地址"
-              :disabled="testLoading">
-            <el-option :value="it" :label="formatUrlLabel(it)" :key="it" v-for="it in urls">
-              <div class="proxy-test-option">
-                <span>{{ formatUrlLabel(it) }}</span>
-                <el-text truncated size="small" type="info">{{ it }}</el-text>
-              </div>
-            </el-option>
-          </el-select>
-          <el-button
-              type="primary"
-              :disabled="!url"
-              :loading="testLoading"
-              @click="test"
-              icon="Odometer">
-            测试连接
-          </el-button>
+      <div class="proxy-block-heading proxy-test-heading">
+        <div class="proxy-test-title-group">
+          <h4>连通性测试</h4>
+          <span v-if="testedCount > 0" class="proxy-summary-pill" :class="{ 'is-all-ok': okCount === testedCount }">
+            {{ okCount }} / {{ testedCount }} 可达
+          </span>
         </div>
+        <el-button
+            type="primary"
+            size="small"
+            icon="Refresh"
+            :loading="testingAll"
+            @click="testAllSites">
+          {{ testingAll ? '测试中…' : '测试全部' }}
+        </el-button>
+      </div>
+
+      <div class="proxy-site-grid">
         <div
-            v-if="resultVisible"
-            class="proxy-test-result"
-            :class="{'is-success': resultOk, 'is-error': !resultOk}">
-          <div class="proxy-test-result-main">
-            <el-icon class="proxy-test-result-icon">
-              <CircleCheck v-if="resultOk"/>
-              <Warning v-else/>
-            </el-icon>
-            <div class="proxy-test-result-content">
-              <div class="proxy-test-result-title">{{ resultTitle }}</div>
-              <el-text class="proxy-test-result-url" truncated size="small" type="info">{{ testedUrl }}</el-text>
+            v-for="site in sites"
+            :key="site.url"
+            class="proxy-site-card"
+            :class="`is-${site.state}`">
+          <div class="site-card-top">
+            <div class="site-identity">
+              <span class="site-name">{{ site.label }}</span>
+              <span class="site-host" :title="site.url">{{ formatUrlLabel(site.url) }}</span>
+            </div>
+
+            <div class="site-card-actions">
+              <button
+                  v-if="site.custom"
+                  type="button"
+                  class="site-icon-btn is-remove"
+                  title="移除站点"
+                  @click="removeCustomSite(site.url)">
+                <el-icon><Close/></el-icon>
+              </button>
+              <button
+                  type="button"
+                  class="site-icon-btn"
+                  :disabled="site.loading"
+                  title="测试此站点"
+                  @click="testSite(site)">
+                <el-icon :class="{ 'is-spinning': site.loading }"><RefreshRight/></el-icon>
+              </button>
             </div>
           </div>
-          <div class="proxy-test-metrics">
-            <span class="metric-badge" :class="resultOk ? 'is-success' : 'is-error'">{{ statusLabel }}</span>
-            <span class="metric-badge">{{ timeLabel }}</span>
+
+          <div class="site-card-bottom">
+            <el-tooltip
+                :disabled="!(site.state === 'error' && site.error)"
+                :content="site.error"
+                placement="top">
+              <span class="site-status-pill" :class="`is-${site.state}`">
+                <span class="site-status-dot"/>
+                <template v-if="site.state === 'success'">HTTP {{ site.status }}</template>
+                <template v-else-if="site.state === 'error'">
+                  {{ site.status > 0 ? `HTTP ${site.status}` : '连接失败' }}
+                </template>
+                <template v-else-if="site.state === 'testing'">测速中…</template>
+                <template v-else>未测试</template>
+              </span>
+            </el-tooltip>
+
+            <span
+                v-if="Number.isFinite(site.time)"
+                class="site-latency"
+                :class="latencyTone(site.time)">
+              {{ site.time }} ms
+            </span>
+            <span v-else class="site-latency is-idle">—</span>
           </div>
         </div>
+      </div>
+
+      <div class="proxy-custom-bar">
+        <el-input
+            v-model.trim="customUrl"
+            placeholder="输入自定义网址添加到列表并测试（如 https://example.com）"
+            clearable
+            @keyup.enter="addAndTestCustom"/>
+        <el-button
+            bg
+            text
+            icon="Plus"
+            :disabled="!customUrl"
+            @click="addAndTestCustom">
+          添加并测试
+        </el-button>
       </div>
     </section>
   </div>
 </template>
 
 <script setup>
-import {computed, onMounted, ref} from "vue";
-import {ElMessage, ElText} from "element-plus";
-import {CircleCheck, Key, User, Warning} from "@element-plus/icons-vue";
+import {computed, ref} from "vue";
+import {ElMessage} from "element-plus";
+import {Close, Key, RefreshRight, User} from "@element-plus/icons-vue";
 import {testProxy} from "@/js/http.js";
 import {base64Encode} from "@/js/global.js";
 
-const urls = ref([
-  'https://mikanani.me',
-  'https://mikanime.tv',
-  'https://nyaa.si',
-  'https://acg.rip',
-  'https://github.com',
-  'https://www.google.com',
-  'https://bgm.tv',
-  'https://www.themoviedb.org'
+const createSite = (label, url, custom = false) => ({
+  label,
+  url,
+  custom,
+  loading: false,
+  state: 'idle', // idle | testing | success | error
+  status: 0,
+  time: null,
+  error: ''
+})
+
+const sites = ref([
+  createSite('Mikan', 'https://mikanani.me'),
+  createSite('Mikan TV', 'https://mikanime.tv'),
+  createSite('Nyaa', 'https://nyaa.si'),
+  createSite('ACG.RIP', 'https://acg.rip'),
+  createSite('GitHub', 'https://github.com'),
+  createSite('Google', 'https://www.google.com'),
+  createSite('Bangumi', 'https://bgm.tv'),
+  createSite('TMDB', 'https://www.themoviedb.org')
 ])
 
-const url = ref('')
-const testResult = ref(null)
-const testError = ref('')
-const testedUrl = ref('')
+const customUrl = ref('')
+const testingAll = ref(false)
 
-onMounted(() => {
-  url.value = urls.value[0]
-})
-
-const testLoading = ref(false)
-
-const resultVisible = computed(() => Boolean(testResult.value || testError.value))
-const resultStatus = computed(() => Number(testResult.value?.status || 0))
-const hasStatus = computed(() => resultStatus.value > 0)
-const resultOk = computed(() => !testError.value && hasStatus.value && resultStatus.value < 400)
-const resultTitle = computed(() => {
-  if (testError.value) {
-    return testError.value
-  }
-  if (!hasStatus.value) {
-    return '连接失败'
-  }
-  return testResult.value?.title || (resultOk.value ? '连接成功' : '响应异常')
-})
-const statusLabel = computed(() => hasStatus.value ? `HTTP ${resultStatus.value}` : '无状态')
-const timeLabel = computed(() => {
-  const time = testResult.value?.time
-  return Number.isFinite(Number(time)) ? `${time} ms` : '-- ms'
-})
+const testedCount = computed(() => sites.value.filter(s => s.state === 'success' || s.state === 'error').length)
+const okCount = computed(() => sites.value.filter(s => s.state === 'success').length)
 
 const formatUrlLabel = value => {
   try {
@@ -209,33 +236,83 @@ const normalizeUrl = value => {
   return /^https?:\/\//i.test(text) ? text : `https://${text}`
 }
 
-const test = () => {
-  const testUrl = normalizeUrl(url.value)
-  if (!testUrl) {
+const latencyTone = (ms) => {
+  if (ms < 300) {
+    return 'is-fast'
+  }
+  if (ms < 1000) {
+    return 'is-mid'
+  }
+  return 'is-slow'
+}
+
+const testSite = async (site, {silent = false} = {}) => {
+  const targetUrl = normalizeUrl(site.url)
+  if (!targetUrl) {
     return
   }
+  site.loading = true
+  site.state = 'testing'
+  site.status = 0
+  site.time = null
+  site.error = ''
 
-  testLoading.value = true
-  testResult.value = null
-  testError.value = ''
-  url.value = testUrl
-  testedUrl.value = testUrl
+  try {
+    const res = await testProxy(base64Encode(targetUrl), props.config)
+    const data = res.data || {}
+    const status = Number(data.status || 0)
+    const time = Number(data.time)
+    site.status = status
+    site.time = Number.isFinite(time) ? time : null
+    if (status > 0 && status < 400) {
+      site.state = 'success'
+      if (!silent) {
+        ElMessage.success(`${site.label} 连接成功 (${site.time ?? '--'} ms)`)
+      }
+    } else {
+      site.state = 'error'
+      site.error = data.title || (status > 0 ? `HTTP ${status}` : '响应异常')
+      if (!silent) {
+        ElMessage.warning(`${site.label} 响应异常`)
+      }
+    }
+  } catch (err) {
+    site.state = 'error'
+    site.error = err?.message || '连接失败'
+  } finally {
+    site.loading = false
+  }
+}
 
-  testProxy(base64Encode(testUrl), props.config)
-      .then(res => {
-        testResult.value = res.data || {}
-        if (resultOk.value) {
-          ElMessage.success('测试成功')
-          return
-        }
-        ElMessage.warning('测试异常')
-      })
-      .catch(error => {
-        testError.value = error.message || '测试失败'
-      })
-      .finally(() => {
-        testLoading.value = false
-      })
+const testAllSites = async () => {
+  if (testingAll.value) {
+    return
+  }
+  testingAll.value = true
+  try {
+    await Promise.allSettled(sites.value.map(site => testSite(site, {silent: true})))
+    ElMessage.success(`批量测试完成：${okCount.value} / ${sites.value.length} 可达`)
+  } finally {
+    testingAll.value = false
+  }
+}
+
+const addAndTestCustom = () => {
+  const normalized = normalizeUrl(customUrl.value)
+  if (!normalized) {
+    return
+  }
+  let target = sites.value.find(s => s.url === normalized)
+  if (!target) {
+    sites.value.push(createSite(formatUrlLabel(normalized), normalized, true))
+    target = sites.value[sites.value.length - 1]
+  }
+  customUrl.value = ''
+  testSite(target)
+}
+
+const removeCustomSite = (targetUrl) => {
+  sites.value = sites.value.filter(s => s.url !== targetUrl)
 }
 
 const props = defineProps(['config'])
@@ -401,143 +478,254 @@ const props = defineProps(['config'])
   padding: 10px 12px;
 }
 
-.proxy-test-container {
-  width: 100%;
-  min-width: 0;
-}
-
-.proxy-test-controls {
-  display: flex;
+.proxy-test-heading {
   align-items: center;
-  gap: 10px;
-  width: 100%;
 }
 
-.proxy-test-select {
-  flex: 1;
-  min-width: 220px;
-}
-
-.proxy-test-option {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.proxy-test-result {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 11px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-  background-color: var(--app-surface);
-}
-
-.proxy-test-result.is-success {
-  border-color: rgba(52, 211, 153, 0.3);
-  background-color: rgba(52, 211, 153, 0.08);
-}
-
-.proxy-test-result.is-error {
-  border-color: rgba(248, 113, 113, 0.32);
-  background-color: rgba(248, 113, 113, 0.08);
-}
-
-.proxy-test-result-main {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.proxy-test-result-icon {
-  flex-shrink: 0;
-  font-size: 18px;
-}
-
-.is-success .proxy-test-result-icon {
-  color: #34d399;
-}
-
-.is-error .proxy-test-result-icon {
-  color: #f87171;
-}
-
-.proxy-test-result-content {
-  min-width: 0;
-}
-
-.proxy-test-result-title {
-  overflow: hidden;
-  color: var(--el-text-color-primary);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.proxy-test-result-url {
-  max-width: 100%;
-}
-
-.proxy-test-metrics {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.metric-badge {
+.proxy-test-title-group {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+}
+
+.proxy-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+.proxy-summary-pill.is-all-ok {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.proxy-site-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 10px;
+}
+
+.proxy-site-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.proxy-site-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--app-border-hover);
+  background: var(--app-surface-hover);
+}
+
+.proxy-site-card.is-success {
+  border-color: rgba(52, 211, 153, 0.28);
+  background:
+      radial-gradient(180px circle at 0% 100%, rgba(52, 211, 153, 0.1), transparent 72%),
+      var(--app-surface);
+}
+
+.proxy-site-card.is-error {
+  border-color: rgba(248, 113, 113, 0.3);
+  background:
+      radial-gradient(180px circle at 0% 100%, rgba(248, 113, 113, 0.1), transparent 72%),
+      var(--app-surface);
+}
+
+.site-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.site-identity {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.site-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--el-text-color-primary);
+  line-height: 1.3;
+}
+
+.site-host {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+}
+
+.site-card-actions {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.site-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.site-icon-btn:hover:not(:disabled) {
+  color: var(--el-color-primary);
+  border-color: color-mix(in srgb, var(--el-color-primary) 36%, transparent);
+  background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+}
+
+.site-icon-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.site-icon-btn.is-remove:hover {
+  color: var(--el-color-danger);
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.is-spinning {
+  animation: proxy-spin 0.9s linear infinite;
+}
+
+@keyframes proxy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.site-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+}
+
+.site-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   color: var(--el-text-color-secondary);
-  background: var(--el-fill-color-light);
+  background: var(--el-fill-color-lighter);
   border: 1px solid var(--app-border);
 }
 
-.metric-badge.is-success {
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.28);
+.site-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
-.metric-badge.is-error {
+.site-status-pill.is-testing {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--el-color-primary) 26%, transparent);
+}
+
+.site-status-pill.is-success {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.13);
+  border-color: rgba(52, 211, 153, 0.26);
+}
+
+.site-status-pill.is-error {
   color: #f87171;
-  background: rgba(248, 113, 113, 0.14);
+  background: rgba(248, 113, 113, 0.13);
   border-color: rgba(248, 113, 113, 0.28);
 }
 
-@media (max-width: 700px) {
-  .proxy-grid {
+.site-latency {
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.site-latency.is-idle {
+  color: var(--el-text-color-placeholder);
+  font-weight: 500;
+}
+
+.site-latency.is-fast {
+  color: #34d399;
+}
+
+.site-latency.is-mid {
+  color: #f59e0b;
+}
+
+.site-latency.is-slow {
+  color: #f87171;
+}
+
+.proxy-custom-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+@media (max-width: 640px) {
+  .proxy-grid,
+  .proxy-site-grid {
     grid-template-columns: 1fr;
   }
 
-  .proxy-test-controls,
-  .proxy-test-result {
-    align-items: stretch;
+  .proxy-custom-bar {
     flex-direction: column;
-  }
-
-  .proxy-test-select {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .proxy-test-metrics {
-    align-self: flex-start;
+    align-items: stretch;
   }
 }
 </style>
