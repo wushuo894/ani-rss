@@ -56,20 +56,18 @@ html.dark {
 
 body {
     background-color: var(--body-background-color);
-    background-image:
-        radial-gradient(640px circle at 12% 8%, color-mix(in srgb, var(--el-color-primary) 11%, transparent), transparent 62%),
-        radial-gradient(560px circle at 88% 12%, rgba(232, 104, 67, 0.07), transparent 60%),
-        radial-gradient(720px circle at 76% 92%, rgba(56, 189, 248, 0.06), transparent 66%);
+    background-image: radial-gradient(640px circle at 12% 8%, color-mix(in srgb, var(--el-color-primary) 11%, transparent), transparent 62%),
+    radial-gradient(560px circle at 88% 12%, rgba(232, 104, 67, 0.07), transparent 60%),
+    radial-gradient(720px circle at 76% 92%, rgba(56, 189, 248, 0.06), transparent 66%);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 html.dark body {
-    background-image:
-        radial-gradient(700px circle at 16% 6%, color-mix(in srgb, var(--el-color-primary) 16%, transparent), transparent 62%),
-        radial-gradient(620px circle at 88% 14%, rgba(232, 104, 67, 0.1), transparent 58%),
-        radial-gradient(760px circle at 72% 94%, rgba(99, 102, 241, 0.09), transparent 64%);
+    background-image: radial-gradient(700px circle at 16% 6%, color-mix(in srgb, var(--el-color-primary) 16%, transparent), transparent 62%),
+    radial-gradient(620px circle at 88% 14%, rgba(232, 104, 67, 0.1), transparent 58%),
+    radial-gradient(760px circle at 72% 94%, rgba(99, 102, 241, 0.09), transparent 64%);
 }
 
 /* 折叠面板 */
@@ -178,9 +176,87 @@ html.dark body {
     }
 }
 
-/* MessageBox 与 Dialog 使用相同的容器圆角。 */
+/* MessageBox 与 Dialog 使用统一的玻璃圆角与层级规范。 */
 .el-message-box {
+    padding: 20px 22px 18px;
     border-radius: var(--app-dialog-border-radius);
+    border: 1px solid var(--app-border);
+    box-shadow: var(--app-inner-highlight), 0 18px 44px rgba(0, 0, 0, 0.22);
+}
+
+.el-message-box__header {
+    padding: 0 24px 12px 0;
+}
+
+.el-message-box__title {
+    font-size: 15.5px;
+    font-weight: 650;
+    color: var(--el-text-color-primary);
+}
+
+.el-message-box__headerbtn {
+    top: 16px;
+    right: 16px;
+}
+
+.el-message-box__content {
+    padding: 4px 0 18px;
+}
+
+.el-message-box__container {
+    gap: 12px;
+    align-items: center;
+}
+
+.el-message-box__status {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    font-size: 18px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.el-message-box__status.el-message-box-icon--warning {
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.26);
+}
+
+.el-message-box__status.el-message-box-icon--error {
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.26);
+}
+
+.el-message-box__status.el-message-box-icon--success {
+    color: #34d399;
+    background: rgba(52, 211, 153, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.26);
+}
+
+.el-message-box__status.el-message-box-icon--info {
+    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--el-color-primary) 26%, transparent);
+}
+
+.el-message-box__message {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--el-text-color-regular);
+}
+
+.el-message-box__btns {
+    padding-top: 14px;
+    border-top: 1px solid var(--app-border);
+    gap: 8px;
+}
+
+.el-message-box__btns .el-button + .el-button {
+    margin-left: 0;
 }
 
 /* 选择器 */

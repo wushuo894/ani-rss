@@ -67,7 +67,9 @@
                 class="theme-mode-pill"
                 :class="{ 'is-active': store === mode.value }"
                 @click="store = mode.value">
-              <el-icon><component :is="mode.icon"/></el-icon>
+              <el-icon>
+                <component :is="mode.icon"/>
+              </el-icon>
               <span>{{ mode.label }}</span>
             </button>
           </div>
@@ -122,7 +124,9 @@
               </span>
             </div>
             <div class="online-theme-desc">
-              {{ selectedTheme.url ? (selectedTheme.description || selectedTheme.url) : '当前使用 ANI-RSS 默认外观，可选择在线社区主题一键切换' }}
+              {{
+                selectedTheme.url ? (selectedTheme.description || selectedTheme.url) : '当前使用 ANI-RSS 默认外观，可选择在线社区主题一键切换'
+              }}
             </div>
           </div>
         </div>
@@ -237,7 +241,7 @@
 
 <script setup>
 import {computed, defineAsyncComponent, ref} from "vue";
-import {Adjust, Css3Alt, Js, Moon, Sun} from "@vicons/fa";
+import {Css3Alt, Desktop, Js, Moon, Sun} from "@vicons/fa";
 import {Brush, Upload} from "@element-plus/icons-vue";
 import {
   applyThemeUrl,
@@ -259,7 +263,7 @@ import ThemeDialogView from "@/view/config/basic/ThemeDialogView.vue";
 const CodeEditorView = defineAsyncComponent(() => import("@/view/custom/CodeEditorView.vue"))
 
 const themeModes = [
-  {label: '自动', value: 'auto', icon: Adjust},
+  {label: '自动', value: 'auto', icon: Desktop},
   {label: '浅色', value: 'light', icon: Sun},
   {label: '深色', value: 'dark', icon: Moon}
 ]

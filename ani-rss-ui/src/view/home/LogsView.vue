@@ -18,7 +18,8 @@
             </el-button>
           </el-tooltip>
           <el-tooltip content="刷新日志" placement="bottom">
-            <el-button :loading="getLogsLoading" @click="getLogs({ forceScroll: true })" class="auto-button log-glass-btn" icon="Refresh">
+            <el-button :loading="getLogsLoading" @click="getLogs({ forceScroll: true })"
+                       class="auto-button log-glass-btn" icon="Refresh">
               刷新
             </el-button>
           </el-tooltip>
@@ -102,7 +103,10 @@
                   <span class="thread-name">{{ entry.threadName }}</span>
                 </button>
               </el-tooltip>
-              <pre class="log-message"><template v-for="(part, partIndex) in highlightMessage(entry.message)" :key="partIndex"><mark v-if="part.match" class="log-highlight">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></pre>
+              <pre class="log-message"><template v-for="(part, partIndex) in highlightMessage(entry.message)"
+                                                 :key="partIndex"><mark v-if="part.match"
+                                                                        class="log-highlight">{{ part.text }}</mark><template
+                  v-else>{{ part.text }}</template></template></pre>
               <button
                   type="button"
                   class="log-copy-btn"
@@ -316,11 +320,11 @@ const clearLogs = () => {
 // 清理操作不可恢复，执行接口前通过模态弹窗进行二次确认。
 const confirmClearLogs = () => {
   ElMessageBox.confirm(
-      '日志清空后无法恢复，是否继续？',
+      '清空后当前所有运行日志将被永久移除，无法恢复，是否继续？',
       '清空日志',
       {
         confirmButtonText: '确认清空',
-        confirmButtonClass: 'is-text is-has-bg el-button--danger',
+        confirmButtonClass: 'el-button--danger',
         cancelButtonText: '取消',
         cancelButtonClass: 'is-text is-has-bg',
         type: 'warning'
