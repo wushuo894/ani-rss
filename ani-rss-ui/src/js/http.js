@@ -50,6 +50,12 @@ export let deleteAni = (deleteFiles, ids) => api.post(`api/deleteAni?deleteFiles
 export let about = () => api.post('api/about')
 
 /**
+ * 查看 JDK 与 JVM 运行信息
+ * @returns {Promise<unknown>}
+ */
+export let jvm = () => api.post('api/jvm')
+
+/**
  * 更新
  * @returns {Promise<unknown>}
  */

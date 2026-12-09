@@ -76,10 +76,10 @@ public class GithubService {
 
         String latest = release.getTagName().replace("v", "");
 
-            /*
-            禁止非跨小版本的更新
-            取前两位版本号判断是允许自动更新
-            */
+        /*
+        禁止非跨小版本的更新
+        取前两位版本号判断是允许自动更新
+        */
         String reg = "^[Vv]?(\\d+\\.\\d+)";
         boolean autoUpdate = ReUtil.get(reg, latest, 1)
                 .equals(ReUtil.get(reg, currentVersion, 1));

@@ -36,11 +36,9 @@ public class UpdateService {
                 .setLatest("")
                 .setMarkdownBody("");
         try {
-            MavenUtils.CurrentFile currentFile = MavenUtils.getCurrentFile();
-
-            String filename = currentFile.isJar() ? "ani-rss.jar" : "ani-rss.exe";
-
-            UpdateInfo updateInfo = githubService.getUpdateInfo("wushuo894", "ani-rss", filename, version);
+            UpdateInfo updateInfo = githubService.getUpdateInfo(
+                    "wushuo894", "ani-rss", "ani-rss.jar", version
+            );
 
             BeanUtil.copyProperties(updateInfo, about, "version");
         } catch (Exception e) {
