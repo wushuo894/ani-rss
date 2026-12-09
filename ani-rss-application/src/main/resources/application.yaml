@@ -32,3 +32,6 @@ springdoc:
   api-docs:
     enabled: ${SWAGGER_ENABLED:false}
   default-produces-media-type: application/json
+
+ani-rss:
+  themes-source: "https://ani-rss-css.wushuo.top/themes.json"

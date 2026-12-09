@@ -27,6 +27,7 @@ import cn.hutool.http.HttpRequest;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.GitProperties;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +51,9 @@ public class ConfigService {
 
     @Resource
     private GitProperties gitProperties;
+
+    @Value("${ani-rss.themes-source}")
+    private String themesSource;
 
     public Config config() {
         String version = MavenUtils.getVersion();
@@ -212,7 +216,8 @@ public class ConfigService {
 
         if (refresh) {
             // 请求远程主题索引，校验响应状态后解析主题列表
-            Themes themes = HttpReq.get("https://ani-rss-css.wushuo.top/themes.json")
+            log.info("themes-source: {}", themesSource);
+            Themes themes = HttpReq.get(themesSource)
                     .thenFunction(res -> {
                         HttpReq.assertStatus(res);
                         return GsonStatic.fromJson(res.body(), Themes.class);

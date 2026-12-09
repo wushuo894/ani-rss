@@ -204,7 +204,6 @@ const emit = defineEmits(['callback'])
   font-size: 13px;
   font-weight: 600;
   color: var(--el-text-color-primary);
-  line-height: 1.45;
   word-break: break-word;
 }
 
