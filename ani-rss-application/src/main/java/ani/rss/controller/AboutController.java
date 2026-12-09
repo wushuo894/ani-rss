@@ -3,7 +3,6 @@ package ani.rss.controller;
 import ani.rss.annotation.Auth;
 import ani.rss.auth.fun.IpWhitelist;
 import ani.rss.commons.ExceptionUtils;
-import ani.rss.commons.MavenUtils;
 import ani.rss.entity.About;
 import ani.rss.entity.Global;
 import ani.rss.entity.JvmInfo;
@@ -18,11 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.lang.management.ManagementFactory;
-import java.lang.management.MemoryMXBean;
-import java.lang.management.MemoryUsage;
-import java.lang.management.RuntimeMXBean;
-import java.lang.management.ThreadMXBean;
+import java.lang.management.*;
 import java.nio.charset.Charset;
 import java.util.List;
 import java.util.Locale;
@@ -118,13 +113,6 @@ public class AboutController extends BaseController {
     @PostMapping("/stop")
     public Result<Void> stop(@RequestParam("status") Integer status) {
         String s = List.of("重启", "关闭").get(status);
-
-        MavenUtils.CurrentFile currentFile = MavenUtils.getCurrentFile();
-        if (currentFile.isExe() && s.equals("重启")) {
-            log.error("Windows 端不支持重启");
-            return Result.error("Windows 端不支持重启");
-        }
-
         log.info("正在{}", s);
         ThreadUtil.execute(() -> {
             ThreadUtil.sleep(3000);
