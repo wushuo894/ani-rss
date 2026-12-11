@@ -46,6 +46,9 @@ public class DownloadService {
     @Resource
     private ScrapeService scrapeService;
 
+    @Resource
+    private DownloadPathResolver downloadPathResolver;
+
     /**
      * 下载动漫
      *
@@ -492,7 +495,7 @@ public class DownloadService {
      * @return 下载位置
      */
     public String getDownloadPath(Ani ani) {
-        return getDownloadPath(ani, CONFIG);
+        return downloadPathResolver.resolve(ani);
     }
 
     /**
@@ -503,10 +506,7 @@ public class DownloadService {
      * @return 下载位置
      */
     public String getDownloadPath(Ani ani, String downloadPathTemplate) {
-        Ani clone = ObjectUtil.clone(ani);
-        clone.setCustomDownloadPathTemplate(downloadPathTemplate)
-                .setCustomDownloadPath(true);
-        return getDownloadPath(clone, CONFIG);
+        return downloadPathResolver.resolve(ani, downloadPathTemplate);
     }
 
     /**
@@ -516,114 +516,7 @@ public class DownloadService {
      * @return 下载位置
      */
     public String getDownloadPath(Ani ani, Config config) {
-        Boolean customDownloadPath = ani.getCustomDownloadPath();
-        String customDownloadPathTemplate = ani.getCustomDownloadPathTemplate();
-        Boolean ova = ani.getOva();
-
-        String downloadPathTemplate = config.getDownloadPathTemplate();
-        String ovaDownloadPathTemplate = config.getOvaDownloadPathTemplate();
-        if (ova && StrUtil.isNotBlank(ovaDownloadPathTemplate)) {
-            // 剧场版位置
-            downloadPathTemplate = ovaDownloadPathTemplate;
-        }
-
-        if (customDownloadPath && StrUtil.isNotBlank(customDownloadPathTemplate)) {
-            // 自定义下载位置
-            downloadPathTemplate = StrUtil.split(customDownloadPathTemplate, "\n", true, true)
-                    .stream()
-                    .map(FileUtils::getAbsolutePath)
-                    .findFirst()
-                    .orElse(downloadPathTemplate);
-        }
-
-        String title = ani.getTitle().trim();
-
-        String letter = PinyinUtils.getPinyinInitialLetters(title);
-
-        downloadPathTemplate = downloadPathTemplate.replace("${letter}", letter);
-
-        Date releaseDate = ani.getReleaseDate();
-        Tmdb tmdb = ani.getTmdb();
-
-        Date tmdbDate = Optional.ofNullable(tmdb)
-                .map(Tmdb::getDate)
-                .orElse(releaseDate);
-
-        int tmdbYear = DateUtil.year(tmdbDate);
-        int year = DateUtil.year(releaseDate);
-        int month = DateUtil.month(releaseDate) + 1;
-        String monthFormat = String.format("%02d", month);
-
-        // 季度
-        if (
-                downloadPathTemplate.contains("${quarter}") ||
-                        downloadPathTemplate.contains("${quarterFormat}") ||
-                        downloadPathTemplate.contains("${quarterName}")
-        ) {
-            int quarter;
-            String quarterName;
-            /*
-            https://github.com/wushuo894/ani-rss/pull/451
-            优化季度判断规则，避免将月底先行播放的番归类到上个季度
-            */
-            if (List.of(12, 1, 2).contains(month)) {
-                if (month == 12) {
-                    // 当使用季度信息, 并且月份等于12时, 年份自动 +1。避免年份与月份不一致
-                    year++;
-                }
-                quarter = 1;
-                quarterName = "冬";
-            } else if (List.of(3, 4, 5).contains(month)) {
-                quarter = 4;
-                quarterName = "春";
-            } else if (List.of(6, 7, 8).contains(month)) {
-                quarter = 7;
-                quarterName = "夏";
-            } else {
-                quarter = 10;
-                quarterName = "秋";
-            }
-            String quarterFormat = String.format("%02d", quarter);
-            downloadPathTemplate = downloadPathTemplate.replace("${quarter}", String.valueOf(quarter));
-            downloadPathTemplate = downloadPathTemplate.replace("${quarterFormat}", quarterFormat);
-            downloadPathTemplate = downloadPathTemplate.replace("${quarterName}", quarterName);
-        }
-
-        downloadPathTemplate = downloadPathTemplate.replace("${tmdbYear}", String.valueOf(tmdbYear));
-        downloadPathTemplate = downloadPathTemplate.replace("${year}", String.valueOf(year));
-        downloadPathTemplate = downloadPathTemplate.replace("${month}", String.valueOf(month));
-        downloadPathTemplate = downloadPathTemplate.replace("${monthFormat}", monthFormat);
-
-        int season = ani.getSeason();
-        String seasonFormat = String.format("%02d", season);
-
-        downloadPathTemplate = downloadPathTemplate.replace("${season}", String.valueOf(season));
-        downloadPathTemplate = downloadPathTemplate.replace("${seasonFormat}", seasonFormat);
-
-        String bgmId = BgmUtil.getSubjectId(ani);
-        downloadPathTemplate = downloadPathTemplate.replace("${bgmId}", bgmId);
-
-        List<Func1<Ani, Object>> list = List.of(
-                Ani::getTitle,
-                Ani::getThemoviedbName,
-                Ani::getSubgroup
-        );
-
-        downloadPathTemplate = RenameUtil.replaceField(downloadPathTemplate, ani, list);
-
-        String tmdbId = Opt.ofNullable(ani.getTmdb())
-                .map(Tmdb::getId)
-                .filter(StrUtil::isNotBlank)
-                .orElse("");
-
-        downloadPathTemplate = downloadPathTemplate.replace("${tmdbid}", tmdbId);
-
-        if (downloadPathTemplate.contains("${jpTitle}")) {
-            String jpTitle = RenameUtil.getJpTitle(ani);
-            downloadPathTemplate = downloadPathTemplate.replace("${jpTitle}", jpTitle);
-        }
-
-        return FileUtils.getAbsolutePath(downloadPathTemplate);
+        return downloadPathResolver.resolve(ani, config);
     }
 
 
@@ -710,15 +603,7 @@ public class DownloadService {
      * @return 订阅
      */
     public Optional<Ani> findAniByDownloadPath(TorrentsInfo torrentsInfo) {
-        String downloadDir = torrentsInfo.getSavePath();
-        return AniUtil.ANI_LIST
-                .stream()
-                .filter(ani -> {
-                    String path = getDownloadPath(ani);
-                    return path.equals(downloadDir);
-                })
-                .map(ObjectUtil::clone)
-                .findFirst();
+        return downloadPathResolver.findAniByDownloadPath(torrentsInfo);
     }
 
 }

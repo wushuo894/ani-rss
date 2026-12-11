@@ -298,43 +298,7 @@ public class ItemsUtil {
     }
 
     public static List<Integer> omitList(Ani ani, List<Item> items) {
-        ArrayList<Integer> list = new ArrayList<>();
-        Boolean omit = CONFIG.getOmit();
-        if (!omit) {
-            return list;
-        }
-        if (items.isEmpty()) {
-            return list;
-        }
-
-        if (!ani.getOmit()) {
-            return list;
-        }
-
-        Boolean ova = ani.getOva();
-        if (ova) {
-            return list;
-        }
-
-        int[] array = items.stream().mapToInt(o -> o.getEpisode().intValue()).distinct().toArray();
-        int max = ArrayUtil.max(array);
-        int min = ArrayUtil.min(array);
-        if (max == min) {
-            return list;
-        }
-
-        for (int ep = min; ep <= max; ep++) {
-            if (ArrayUtil.contains(array, ep)) {
-                // 包含该集
-                continue;
-            }
-            if (50 < list.size()) {
-                // 防止list过多
-                return list;
-            }
-            list.add(ep);
-        }
-        return list;
+        return ItemMonitorUtil.omitList(ani, items);
     }
 
     /**
@@ -344,72 +308,11 @@ public class ItemsUtil {
      * @param items 资源列表
      */
     public static void omit(Ani ani, List<Item> items) {
-        List<Integer> list = omitList(ani, items);
-
-        if (list.isEmpty()) {
-            return;
-        }
-
-        // 缺少集数大于10个时可能是误判。因此不进行通知
-        if (list.size() > 10) {
-            return;
-        }
-
-        Integer season = ani.getSeason();
-        String title = ani.getTitle();
-        String id = ani.getId();
-
-        ArrayList<String> sList = new ArrayList<>();
-
-        for (Integer ep : list) {
-            String s = StrFormatter.format("缺少集数 {} S{}E{}", title, String.format("%02d", season), String.format("%02d", ep));
-            String key = StrFormatter.format("omit:{}:ep-{}", id, ep);
-            if (CacheUtils.containsKey(key)) {
-                // 一天内已经提醒过了
-                continue;
-            }
-            log.info(s);
-            // 缓存一天 不重复发送
-            CacheUtils.put(key, s, TimeUnit.DAYS.toMillis(1));
-            sList.add(s);
-        }
-
-        if (sList.isEmpty()) {
-            return;
-        }
-
-        NotificationUtil.send(CONFIG, ani, CollUtil.join(sList, "\n"), NotificationStatusEnum.OMIT);
+        ItemMonitorUtil.omit(ani, items);
     }
 
     public static int currentEpisodeNumber(Ani ani, List<Item> items) {
-        Boolean standbyRss = CONFIG.getStandbyRss();
-        Boolean coexist = CONFIG.getCoexist();
-        if (standbyRss && coexist) {
-            // 开启多字幕组共存模式则只计算主rss集数
-            items = items.stream()
-                    .filter(Item::getMaster)
-                    .toList();
-        }
-
-        // 过滤掉x.5集
-        items = items
-                .stream()
-                .filter(it -> it.getEpisode() == it.getEpisode().intValue())
-                .toList();
-
-        if (items.isEmpty()) {
-            return 0;
-        }
-
-        Boolean downloadNew = ani.getDownloadNew();
-        if (downloadNew) {
-            return items
-                    .stream()
-                    .mapToInt(item -> item.getEpisode().intValue())
-                    .max()
-                    .orElse(0);
-        }
-        return items.size();
+        return ItemMonitorUtil.currentEpisodeNumber(ani, items);
     }
 
     /**
@@ -419,70 +322,7 @@ public class ItemsUtil {
      * @param items 资源列表
      */
     public static void procrastinating(Ani ani, List<Item> items) {
-        Boolean procrastinating = CONFIG.getProcrastinating();
-        Integer procrastinatingDay = CONFIG.getProcrastinatingDay();
-        if (!procrastinating) {
-            return;
-        }
-
-        procrastinating = ani.getProcrastinating();
-
-        if (!procrastinating) {
-            // 未开启摸鱼检测
-            return;
-        }
-
-        Boolean procrastinatingMasterOnly = CONFIG.getProcrastinatingMasterOnly();
-        if (procrastinatingMasterOnly) {
-            // 仅启用主rss摸鱼检测
-            items = items.stream()
-                    .filter(Item::getMaster)
-                    .toList();
-        }
-
-        int totalEpisodeNumber = ani.getTotalEpisodeNumber();
-        int currentEpisodeNumber = currentEpisodeNumber(ani, items);
-        if (totalEpisodeNumber > 0) {
-            if (currentEpisodeNumber >= totalEpisodeNumber) {
-                // 已完结 不再检测摸鱼
-                return;
-            }
-        }
-
-        items.stream()
-                .map(Item::getPubDate)
-                .filter(Objects::nonNull)
-                .mapToLong(Date::getTime)
-                .max()
-                .ifPresent(t -> {
-                    DateTime date = DateUtil.date(t);
-                    DateTime now = DateTime.now();
-
-                    // 时间不对
-                    if (now.getTime() <= t) {
-                        return;
-                    }
-                    long day = DateUtil.between(date, now, DateUnit.DAY);
-                    if (procrastinatingDay > day) {
-                        // 未达到指定摸鱼时间
-                        return;
-                    }
-
-                    String id = ani.getId();
-                    String title = ani.getTitle();
-
-                    String text = StrFormatter.format("检测到{}, 已摸鱼{}天", title, day);
-
-                    String key = StrFormatter.format("procrastinating:{}", id);
-
-                    if (CacheUtils.containsKey(key)) {
-                        // 一天内已经提醒过了
-                        return;
-                    }
-
-                    CacheUtils.put(key, text, TimeUnit.DAYS.toMillis(1));
-                    NotificationUtil.send(CONFIG, ani, text, NotificationStatusEnum.PROCRASTINATING);
-                });
+        ItemMonitorUtil.procrastinating(ani, items);
     }
 
     public static String getSubgroup(List<Item> items) {

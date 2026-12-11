@@ -7,12 +7,14 @@ import ani.rss.util.other.TemplateUtil;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.Map;
 
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 class AniRssApplicationTests {
 
     @Test
@@ -23,7 +25,7 @@ class AniRssApplicationTests {
                 ## 测试
                 ### 测试
                 __测试__
-                **测试111111111111111111111111111111111111111111111111111**
+                **测试内容**
                 """);
         HtmlRenderer renderer = HtmlRenderer.builder().build();
         String render = renderer.render(document);
@@ -35,15 +37,17 @@ class AniRssApplicationTests {
         );
 
         String html = TemplateUtil.render("mail.html", map);
-
-        System.out.println(html);
+        assertNotNull(html);
+        assertTrue(html.contains("<h1>测试</h1>"));
+        assertTrue(html.contains("292970_mxMxx.jpg"));
     }
 
     @Test
+    @Disabled("依赖外部 Bangumi 网络接口，仅限本地手动联调")
     void bgmTest() {
         ConfigUtil.load();
         BgmInfo bgmInfo = BgmUtil.getBgmInfo("510710");
-        System.out.println(bgmInfo);
+        assertNotNull(bgmInfo);
     }
 
 }
