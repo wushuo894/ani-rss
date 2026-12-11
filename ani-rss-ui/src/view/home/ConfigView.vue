@@ -47,7 +47,7 @@
                 <Security v-else-if="tab.name === 'security'" :config="config"/>
                 <NotificationView v-else-if="tab.name === 'notification'" v-model:config="config"/>
                 <AfdianView v-else-if="tab.name === 'afdian'" :config="config"/>
-                <AboutView v-else-if="tab.name === 'about'" :config="config"/>
+                <AboutView v-else-if="tab.name === 'about'" :config="config" :active="activeName === 'about'"/>
               </div>
             </div>
           </el-scrollbar>
