@@ -478,8 +478,6 @@ html, body, #app {
     border: 1px solid var(--app-border);
     background: var(--app-surface);
     box-shadow: var(--app-inner-highlight), var(--app-shadow);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .segmented-tabs > .el-tabs__header .el-tabs__nav-wrap::after,

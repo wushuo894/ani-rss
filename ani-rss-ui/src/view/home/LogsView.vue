@@ -370,8 +370,6 @@ onUnmounted(stopPolling)
 .log-glass-btn {
   border-color: var(--app-border);
   background: var(--app-surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .log-glass-btn:hover {
@@ -392,8 +390,6 @@ onUnmounted(stopPolling)
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
@@ -433,8 +429,6 @@ onUnmounted(stopPolling)
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   box-shadow: var(--app-inner-highlight), var(--app-shadow);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .log-search {
@@ -539,8 +533,6 @@ onUnmounted(stopPolling)
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   box-shadow: var(--app-inner-highlight), var(--app-shadow);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .log-columns,

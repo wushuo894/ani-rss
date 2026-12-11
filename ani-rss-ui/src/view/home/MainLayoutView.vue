@@ -274,8 +274,6 @@ onMounted(() => {
   flex-direction: column;
   background: var(--app-nav-surface);
   border-right: 1px solid var(--app-border);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
 .app-brand {

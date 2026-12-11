@@ -375,8 +375,6 @@ onUnmounted(stopPolling)
 .dashboard-refresh-btn {
   border-color: var(--app-border);
   background: var(--app-surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
 
@@ -404,8 +402,6 @@ onUnmounted(stopPolling)
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   box-shadow: var(--app-inner-highlight), var(--app-shadow);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
   cursor: pointer;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
 }
@@ -512,8 +508,6 @@ onUnmounted(stopPolling)
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   box-shadow: var(--app-inner-highlight), var(--app-shadow);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .section-title {
