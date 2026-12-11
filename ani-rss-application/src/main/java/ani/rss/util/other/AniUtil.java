@@ -118,6 +118,7 @@ public class AniUtil {
         } catch (Exception e) {
             log.error("保存失败 {}", configFile);
             log.error(e.getMessage(), e);
+            throw new IllegalStateException("保存订阅文件失败: " + e.getMessage(), e);
         }
     }
 

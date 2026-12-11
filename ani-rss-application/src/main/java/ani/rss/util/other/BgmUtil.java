@@ -48,21 +48,7 @@ public class BgmUtil {
      * @return 名称
      */
     public static String getFinalName(BgmInfo bgmInfo) {
-        Boolean bgmJpName = CONFIG.getBgmJpName();
-
-        String name = bgmInfo.getName();
-        String nameCn = bgmInfo.getNameCn();
-        String title = StrUtil.blankToDefault(nameCn, name);
-
-        if (bgmJpName) {
-            title = name;
-        }
-
-        if (StrUtil.isBlank(title)) {
-            title = "无标题";
-        }
-
-        return title.trim();
+        return BgmMetadataUtil.getFinalName(bgmInfo);
     }
 
     /**
@@ -73,17 +59,7 @@ public class BgmUtil {
      * @return 名称
      */
     public static String getFinalName(BgmInfo bgmInfo, Tmdb tmdb) {
-        Boolean titleYear = CONFIG.getTitleYear();
-
-        String title = getFinalName(bgmInfo);
-
-        Date date = bgmInfo.getDate();
-
-        if (titleYear) {
-            title = StrFormatter.format("{} ({})", title, DateUtil.year(date));
-        }
-
-        return TmdbUtils.getFinalName(title, tmdb);
+        return BgmMetadataUtil.getFinalName(bgmInfo, tmdb);
     }
 
     /**
@@ -501,89 +477,11 @@ public class BgmUtil {
     }
 
     public static Integer getSeasonByBgmInfo(BgmInfo bgmInfo) {
-        String name = bgmInfo.getName();
-        String nameCn = bgmInfo.getNameCn();
-        List<BgmInfo.Tag> tags = bgmInfo.getTags();
-        tags = ObjectUtil.defaultIfNull(tags, new ArrayList<>());
-        List<JsonObject> infobox = bgmInfo.getInfobox();
-        infobox = ObjectUtil.defaultIfNull(infobox, new ArrayList<>());
-
-        // 从标签获取季
-        for (BgmInfo.Tag tag : tags) {
-            String tagName = tag.getName();
-            int season = getSeasonByName(tagName);
-            if (season > 1) {
-                return season;
-            }
-        }
-
-        // 从中文标题获取季
-        if (StrUtil.isNotBlank(nameCn)) {
-            int season = getSeasonByName(nameCn);
-            if (season > 1) {
-                return season;
-            }
-        }
-
-        // 从原标题获取季
-        if (StrUtil.isNotBlank(name)) {
-            int season = getSeasonByName(name);
-            if (season > 1) {
-                return season;
-            }
-        }
-
-        // 从别名获取
-        for (JsonObject jsonObject : infobox) {
-            String key = jsonObject.get("key").getAsString();
-            if (!key.equals("别名")) {
-                continue;
-            }
-            JsonArray value = jsonObject.getAsJsonArray("value");
-            for (JsonElement jsonElement : value.asList()) {
-                JsonObject item = jsonElement.getAsJsonObject();
-                String v = item.get("v").getAsString();
-                int season = getSeasonByName(v);
-                if (season > 1) {
-                    return season;
-                }
-            }
-        }
-
-        // 都未匹配到 返回季度1
-        return 1;
+        return BgmMetadataUtil.getSeasonByBgmInfo(bgmInfo);
     }
 
     public static Integer getSeasonByName(String name) {
-        int season = 1;
-
-        List<String> regexList = List.of(
-                // 第一季 第一期
-                "第 ?([一二三四五六七八九十百千]+) ?[季期]",
-                // Season 1
-                "[Ss]eason ?(\\d+)",
-                // 1st Season
-                "(\\d+)(st|nd|rd|th) ?[Ss]eason",
-                // S1 S01
-                "[Ss](\\d+)$"
-        );
-
-        for (String regex : regexList) {
-            if (!ReUtil.contains(regex, name)) {
-                continue;
-            }
-
-            try {
-                String s = ReUtil.get(regex, name, 1);
-                if (NumberUtil.isInteger(s)) {
-                    season = Integer.parseInt(s);
-                } else {
-                    season = Convert.chineseToNumber(s);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return season;
+        return BgmMetadataUtil.getSeasonByName(name);
     }
 
     /**
@@ -593,14 +491,7 @@ public class BgmUtil {
      * @return HttpRequest
      */
     public static HttpRequest setToken(HttpRequest httpRequest) {
-        String bgmToken = CONFIG.getBgmToken();
-
-        if (StrUtil.isNotBlank(bgmToken)) {
-            httpRequest.header(Header.AUTHORIZATION, "Bearer " + bgmToken);
-        }
-
-        ThreadUtil.sleep(RandomUtil.randomInt(500, 1000));
-        return httpRequest;
+        return BgmTokenUtil.setToken(httpRequest);
     }
 
     /**
@@ -609,86 +500,14 @@ public class BgmUtil {
      * @return 天数
      */
     public static Integer getExpiresDays() {
-        String bgmToken = CONFIG.getBgmToken();
-        if (StrUtil.isBlank(bgmToken)) {
-            return 0;
-        }
-        long expires = HttpReq.post("https://bgm.tv/oauth/token_status")
-                .form("access_token", bgmToken)
-                .thenFunction(res -> {
-                    HttpReq.assertStatus(res);
-                    JsonObject jsonObject = GsonStatic.fromJson(res.body(), JsonObject.class);
-                    return jsonObject.get("expires").getAsLong() * 1000L;
-                });
-
-        long currentTimeMillis = System.currentTimeMillis();
-
-        int days = 0;
-
-        if (expires > currentTimeMillis) {
-            days = Math.toIntExact(TimeUnit.MILLISECONDS.toDays(expires - currentTimeMillis));
-        }
-        return days;
+        return BgmTokenUtil.getExpiresDays();
     }
 
     /**
      * 刷新token
      */
     public static void refreshToken() {
-        BgmTokenTypeEnum bgmTokenType = CONFIG.getBgmTokenType();
-        if (bgmTokenType != BgmTokenTypeEnum.AUTO) {
-            return;
-        }
-
-        String bgmToken = CONFIG.getBgmToken();
-        if (StrUtil.isBlank(bgmToken)) {
-            return;
-        }
-
-        long days = getExpiresDays();
-
-        if (days >= 3) {
-            return;
-        }
-
-        String bgmAppID = CONFIG.getBgmAppID();
-        String bgmAppSecret = CONFIG.getBgmAppSecret();
-        String bgmRefreshToken = CONFIG.getBgmRefreshToken();
-        String bgmRedirectUri = CONFIG.getBgmRedirectUri();
-
-        if (StrUtil.isBlank(bgmAppID)) {
-            return;
-        }
-        if (StrUtil.isBlank(bgmAppSecret)) {
-            return;
-        }
-        if (StrUtil.isBlank(bgmRefreshToken)) {
-            return;
-        }
-        if (StrUtil.isBlank(bgmRedirectUri)) {
-            return;
-        }
-
-        Map<String, String> bodyMap = Map.of(
-                "grant_type", "refresh_token",
-                "client_id", bgmAppID,
-                "client_secret", bgmAppSecret,
-                "refresh_token", bgmRefreshToken,
-                "redirect_uri", bgmRedirectUri
-        );
-
-        HttpReq.post("https://bgm.tv/oauth/access_token", bodyMap)
-                .then(res -> {
-                    HttpReq.assertStatus(res);
-                    JsonObject jsonObject = GsonStatic.fromJson(res.body(), JsonObject.class);
-                    String accessToken = jsonObject.get("access_token").getAsString();
-                    String refreshToken = jsonObject.get("refresh_token").getAsString();
-                    CONFIG.setBgmToken(accessToken)
-                            .setBgmRefreshToken(refreshToken);
-                });
-
-        ConfigUtil.sync();
-        log.info("BgmToken 已自动刷新");
+        BgmTokenUtil.refreshToken();
     }
 
     /**

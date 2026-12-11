@@ -101,6 +101,7 @@ public class ConfigUtil {
         } catch (Exception e) {
             log.error("保存失败 {}", configFile);
             log.error(e.getMessage(), e);
+            throw new IllegalStateException("保存配置文件失败: " + e.getMessage(), e);
         }
     }
 
