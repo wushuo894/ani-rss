@@ -23,6 +23,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -33,8 +34,8 @@ import java.util.function.Function;
 @Slf4j
 public class AuthUtil {
     private static final Config CONFIG = ConfigUtil.CONFIG;
-    private static final Map<String, Function<HttpServletRequest, Boolean>> MAP = new HashMap<>();
-    private static String SESSION_ID = "-";
+    private static final Map<String, Function<HttpServletRequest, Boolean>> MAP = new ConcurrentHashMap<>();
+    private static volatile String SESSION_ID = "-";
 
     static {
         resetSessionId();
@@ -203,11 +204,7 @@ public class AuthUtil {
     public static Boolean test(HttpServletRequest request, AuthType authType) {
         Class<? extends Function<HttpServletRequest, Boolean>> clazz = authType.getClazz();
         String name = clazz.getName();
-        Function<HttpServletRequest, Boolean> function = MAP.get(name);
-        if (Objects.isNull(function)) {
-            function = ReflectUtil.newInstance(clazz);
-            MAP.put(name, function);
-        }
+        Function<HttpServletRequest, Boolean> function = MAP.computeIfAbsent(name, k -> ReflectUtil.newInstance(clazz));
         return function.apply(request);
     }
 
@@ -235,10 +232,19 @@ public class AuthUtil {
         }
 
         AtomicInteger countAtomicInteger = CacheUtils.get(key);
-        int count = countAtomicInteger.getAndAdd(isAdd ? 1 : 0);
+        if (Objects.isNull(countAtomicInteger)) {
+            if (isAdd) {
+                CacheUtils.put(key, new AtomicInteger(1), timeout);
+            }
+            return;
+        }
 
-        // 失败时 时间将重新计时
-        CacheUtils.put(key, countAtomicInteger, timeout);
+        int count = isAdd ? countAtomicInteger.incrementAndGet() : countAtomicInteger.get();
+
+        // 仅在新增失败时刷新过期时间，避免正常访问反复延长封禁窗口
+        if (isAdd) {
+            CacheUtils.put(key, countAtomicInteger, timeout);
+        }
 
         // 失败 30 次
         if (count < 30) {

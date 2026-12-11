@@ -9,10 +9,11 @@ import com.google.gson.JsonParseException;
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class IntEnumDeserializer implements JsonDeserializer<IntEnum> {
 
-    private static final Map<Class<?>, Map<Integer, IntEnum>> CACHE = new HashMap<>();
+    private static final Map<Class<?>, Map<Integer, IntEnum>> CACHE = new ConcurrentHashMap<>();
 
     @Override
     public IntEnum deserialize(

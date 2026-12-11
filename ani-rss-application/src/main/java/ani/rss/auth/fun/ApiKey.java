@@ -5,6 +5,8 @@ import ani.rss.util.other.ConfigUtil;
 import cn.hutool.core.util.StrUtil;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.function.Function;
 
@@ -28,7 +30,11 @@ public class ApiKey implements Function<HttpServletRequest, Boolean> {
             if (StrUtil.isBlank(s)) {
                 continue;
             }
-            return StrUtil.equals(apiKey, s);
+            // 使用常量时间比较，避免时序侧信道泄露 API Key
+            return MessageDigest.isEqual(
+                    apiKey.getBytes(StandardCharsets.UTF_8),
+                    s.getBytes(StandardCharsets.UTF_8)
+            );
         }
 
         return false;
