@@ -1,78 +1,269 @@
-<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/>
     <title>ANI-RSS</title>
-    <meta name="robots" content="noindex">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="robots" content="noindex"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light dark"/>
+    <meta name="supported-color-schemes" content="light dark"/>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f4f6fa;
+            color: #1f2937;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 正文 Markdown 排版样式 */
+        .mail-content {
+            color: #334155;
+            font-size: 14.5px;
+            line-height: 1.75;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        .mail-content > :first-child {
+            margin-top: 0 !important;
+        }
+
+        .mail-content > :last-child {
+            margin-bottom: 0 !important;
+        }
+
+        .mail-content h1,
+        .mail-content h2,
+        .mail-content h3,
+        .mail-content h4 {
+            margin: 18px 0 10px;
+            color: #0f172a;
+            font-weight: 700;
+            line-height: 1.35;
+            letter-spacing: -0.01em;
+        }
+
+        .mail-content h1 {
+            font-size: 20px;
+        }
+
+        .mail-content h2 {
+            font-size: 17px;
+        }
+
+        .mail-content h3 {
+            font-size: 15.5px;
+        }
+
+        .mail-content p {
+            margin: 0 0 12px;
+        }
+
+        .mail-content strong {
+            color: #0f172a;
+            font-weight: 650;
+        }
+
+        .mail-content a {
+            color: #409eff;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .mail-content a:hover {
+            text-decoration: underline;
+        }
+
+        .mail-content ul,
+        .mail-content ol {
+            margin: 0 0 12px;
+            padding-left: 20px;
+        }
+
+        .mail-content li {
+            margin: 4px 0;
+        }
+
+        .mail-content blockquote {
+            margin: 12px 0;
+            padding: 10px 14px;
+            border-left: 3px solid #409eff;
+            border-radius: 0 8px 8px 0;
+            background-color: #f8fafc;
+            color: #475569;
+        }
+
+        .mail-content code {
+            padding: 2px 6px;
+            border-radius: 5px;
+            background-color: #eef2f7;
+            color: #0f172a;
+            font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+            font-size: 12.5px;
+        }
+
+        .mail-content pre {
+            margin: 12px 0;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            overflow-x: auto;
+        }
+
+        .mail-content pre code {
+            padding: 0;
+            background: transparent;
+            color: inherit;
+        }
+
+        .mail-content hr {
+            margin: 16px 0;
+            border: 0;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .mail-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 560px) {
+            .mail-outer {
+                padding: 16px 10px !important;
+            }
+
+            .mail-pad {
+                padding-left: 18px !important;
+                padding-right: 18px !important;
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body,
+            .mail-bg {
+                background-color: #0b0e14 !important;
+                color: #e2e8f0 !important;
+            }
+
+            .mail-card {
+                background-color: #151922 !important;
+                border-color: rgba(255, 255, 255, 0.08) !important;
+                box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45) !important;
+            }
+
+            .mail-header {
+                border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+            }
+
+            .mail-brand {
+                color: #f8fafc !important;
+            }
+
+            .mail-badge {
+                background-color: rgba(64, 158, 255, 0.16) !important;
+                color: #7cc0ff !important;
+            }
+
+            .mail-cover-box {
+                background-color: #10141d !important;
+                border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+            }
+
+            .mail-content {
+                color: #cbd5e1 !important;
+            }
+
+            .mail-content h1,
+            .mail-content h2,
+            .mail-content h3,
+            .mail-content h4,
+            .mail-content strong {
+                color: #f8fafc !important;
+            }
+
+            .mail-content blockquote {
+                background-color: rgba(255, 255, 255, 0.04) !important;
+                color: #94a3b8 !important;
+            }
+
+            .mail-content code {
+                background-color: rgba(255, 255, 255, 0.08) !important;
+                color: #e2e8f0 !important;
+            }
+
+            .mail-content hr {
+                border-top-color: rgba(255, 255, 255, 0.08) !important;
+            }
+
+            .mail-footer {
+                border-top-color: rgba(255, 255, 255, 0.08) !important;
+                color: #64748b !important;
+            }
+        }
+    </style>
 </head>
-<body>
-<div class="container">
-    <div class="card">
-        <div class="cover-wrapper" th:if="${mailImage}">
-            <img class="cover" alt="cover" th:src="${image}"/>
-        </div>
-        <div class="content" th:utext="${render}">
-        </div>
-    </div>
-</div>
+<body class="mail-bg" style="margin:0;padding:0;background-color:#f4f6fa;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="mail-bg"
+       style="width:100%;background-color:#f4f6fa;">
+    <tr>
+        <td align="center" class="mail-outer" style="padding:32px 16px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="mail-card"
+                   style="max-width:520px;width:100%;background-color:#ffffff;border:1px solid #e5e9f2;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,0.06);">
+                <!-- 顶部品牌渐变细线 -->
+                <tr>
+                    <td style="height:4px;line-height:4px;font-size:0;background:linear-gradient(90deg,#409eff 0%,#6366f1 100%);">&nbsp;</td>
+                </tr>
+
+                <!-- 品牌顶栏 -->
+                <tr>
+                    <td class="mail-header mail-pad"
+                        style="padding:18px 26px;border-bottom:1px solid #eef2f7;">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                            <tr>
+                                <td align="left" valign="middle">
+                                    <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background-color:#409eff;vertical-align:middle;margin-right:8px;"></span>
+                                    <span class="mail-brand"
+                                          style="font-size:15px;font-weight:700;letter-spacing:0.02em;color:#0f172a;vertical-align:middle;">ANI-RSS</span>
+                                </td>
+                                <td align="right" valign="middle">
+                                    <span class="mail-badge"
+                                          style="display:inline-block;padding:3px 10px;border-radius:999px;background-color:#ecf5ff;color:#409eff;font-size:11.5px;font-weight:600;line-height:1.4;">追番通知</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <!-- 番剧封面区 -->
+                <tr th:if="${mailImage}">
+                    <td align="center" class="mail-cover-box mail-pad"
+                        style="padding:24px 26px;background-color:#f8fafc;border-bottom:1px solid #eef2f7;">
+                        <img alt="cover" th:src="${image}"
+                             style="display:block;max-width:260px;width:100%;height:auto;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,0.14);border:0;"/>
+                    </td>
+                </tr>
+
+                <!-- 通知正文区 -->
+                <tr>
+                    <td class="mail-pad" style="padding:24px 26px 26px;">
+                        <div class="mail-content" th:utext="${render}"></div>
+                    </td>
+                </tr>
+
+                <!-- 页脚 -->
+                <tr>
+                    <td align="center" class="mail-footer mail-pad"
+                        style="padding:14px 26px 18px;border-top:1px solid #eef2f7;font-size:11.5px;line-height:1.5;color:#94a3b8;">
+                        由 <strong style="color:#64748b;font-weight:600;">ANI-RSS</strong> 自动发送 · 基于 RSS 自动追番与管理
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
 </body>
-<style>
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        --card-background: rgba(255, 255, 255, 0.95);
-        --text-color: #000;
-        overflow-wrap: break-word;
-    }
-
-    body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-        min-height: 100vh;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .container {
-        width: 100%;
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-
-    .card {
-        background: var(--card-background) !important;
-        backdrop-filter: blur(10px);
-        border-radius: 20px;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-        overflow: hidden;
-        max-width: 480px;
-        width: 100%;
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    .card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-    }
-
-    .cover-wrapper {
-        padding: 24px 24px 0;
-        display: flex;
-        justify-content: center;
-    }
-
-    .cover {
-        max-width: 100%;
-        height: auto;
-        border-radius: 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-        margin: auto 0;
-    }
-
-    .content {
-        padding: 20px 24px 24px;
-    }
-</style>
 </html>
