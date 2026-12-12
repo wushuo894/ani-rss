@@ -42,6 +42,7 @@ export let configData = {
     "proxyPort": 8080,
     "proxyUsername": "",
     "proxyPassword": "",
+    "proxyType": "HTTP",
     "downloadCount": 0,
     "login": {
         "username": "admin",

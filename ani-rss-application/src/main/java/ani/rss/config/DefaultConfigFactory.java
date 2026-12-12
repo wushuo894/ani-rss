@@ -16,6 +16,7 @@ import cn.hutool.system.OsInfo;
 import cn.hutool.system.SystemUtil;
 
 import java.io.File;
+import java.net.Proxy;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -159,6 +160,7 @@ public class DefaultConfigFactory {
                 .setProxyPort(8080)
                 .setProxyUsername("")
                 .setProxyPassword("")
+                .setProxyType(Proxy.Type.HTTP)
                 .setDownloadCount(0)
                 // 默认登录信息与检测方法共用常量，密码保存 MD5 摘要。
                 .setLogin(
