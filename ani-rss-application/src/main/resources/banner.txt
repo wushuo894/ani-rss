@@ -1,7 +1,8 @@
- .d8b.  d8b   db d888888b        d8888b. .d8888. .d8888.
-d8' `8b 888o  88   `88'          88  `8D 88'  YP 88'  YP
-88ooo88 88V8o 88    88           88oobY' `8bo.   `8bo.
-88~~~88 88 V8o88    88    C8888D 88`8b     `Y8b.   `Y8b.
-88   88 88  V888   .88.          88 `88. db   8D db   8D
-YP   YP VP   V8P Y888888P        88   YD `8888Y' `8888Y'
 
+${AnsiColor.BRIGHT_CYAN}   ▄▀█ █▄░█ █   █▀█ █▀ █▀
+${AnsiColor.CYAN}   █▀█ █░▀█ █ ▀ █▀▄ ▄█ ▄█
+${AnsiColor.BRIGHT_BLACK}   ──────────────────────────────────────────────────────
+${AnsiColor.BRIGHT_WHITE}   ANI-RSS ${AnsiColor.BRIGHT_CYAN}v${ani-rss.version:dev}${AnsiColor.BRIGHT_BLACK}  ·  ${AnsiColor.DEFAULT}自动追番 · 订阅 · 下载 · 刮削 · 洗版
+${AnsiColor.BRIGHT_BLACK}   Spring Boot ${AnsiColor.CYAN}${spring-boot.version}${AnsiColor.BRIGHT_BLACK}  ·  Port ${AnsiColor.CYAN}${server.port:7789}
+${AnsiColor.BRIGHT_BLACK}   Docs ${AnsiColor.BLUE}https://docs.wushuo.top${AnsiColor.BRIGHT_BLACK}  ·  GitHub ${AnsiColor.BLUE}wushuo894/ani-rss
+${AnsiColor.BRIGHT_BLACK}   ──────────────────────────────────────────────────────${AnsiColor.DEFAULT}

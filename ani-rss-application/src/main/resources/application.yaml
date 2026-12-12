@@ -34,6 +34,7 @@ springdoc:
   default-produces-media-type: application/json
 
 ani-rss:
+  version: "@project.version@"
   themes-source: "https://ani-rss-css.wushuo.top/themes.json"
   sources:
     mikan:
