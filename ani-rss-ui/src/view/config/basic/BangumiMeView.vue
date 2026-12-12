@@ -6,69 +6,102 @@
       center
       width="min(520px, calc(100vw - 32px))"
       title="查看授权状态">
-    <div class="bgm-me-content" v-loading="loading">
-      <el-alert
-          v-if="errorMessage"
-          :title="errorMessage"
-          type="error"
-          show-icon
-          :closable="false"
-          class="bgm-error-alert"/>
-
-      <div v-else-if="me.username || me.id" class="bgm-profile">
-        <section class="bgm-hero">
-          <div class="bgm-avatar-wrap">
-            <el-avatar :src="me.avatar?.large" :size="64" class="bgm-avatar"/>
-          </div>
-          <div class="bgm-identity">
-            <div class="bgm-name-row">
-              <h3 class="bgm-name">{{ me.nickname || me.username || me.id }}</h3>
-              <span v-if="me.nickname && me.username && me.nickname !== me.username" class="bgm-handle">
-                @{{ me.username }}
-              </span>
+    <div class="bgm-me-content">
+      <el-skeleton :loading="loading" animated>
+        <template #template>
+          <div class="bgm-profile">
+            <section class="bgm-hero">
+              <div class="bgm-avatar-wrap">
+                <el-skeleton-item variant="circle" class="sk-bgm-avatar"/>
+              </div>
+              <div class="bgm-identity sk-bgm-identity">
+                <el-skeleton-item variant="h3" class="sk-bgm-name"/>
+                <el-skeleton-item variant="text" class="sk-bgm-sign"/>
+                <el-skeleton-item variant="text" class="sk-bgm-url"/>
+              </div>
+              <el-skeleton-item variant="rect" class="sk-bgm-expiry"/>
+            </section>
+            <section class="bgm-info-grid">
+              <div class="bgm-info-item">
+                <el-skeleton-item variant="text" class="sk-bgm-label"/>
+                <el-skeleton-item variant="text" class="sk-bgm-value"/>
+              </div>
+              <div class="bgm-info-item">
+                <el-skeleton-item variant="text" class="sk-bgm-label"/>
+                <el-skeleton-item variant="text" class="sk-bgm-value"/>
+              </div>
+            </section>
+            <div class="bgm-footer">
+              <el-skeleton-item variant="button" class="sk-bgm-btn"/>
+              <el-skeleton-item variant="button" class="sk-bgm-btn is-short"/>
             </div>
-            <p class="bgm-sign">{{ me.sign || '暂无个人签名' }}</p>
-            <a
-                v-if="me.url"
-                class="bgm-home-link"
-                :href="me.url"
-                target="_blank"
-                rel="noopener noreferrer">
-              {{ me.url }}
-            </a>
           </div>
-          <div class="bgm-expiry-pill" :class="me.expiresDays > 3 ? 'is-valid' : 'is-expiring'">
-            <span class="bgm-expiry-dot"/>
-            <span>剩余 {{ me.expiresDays }} 天</span>
-          </div>
-        </section>
+        </template>
+        <template #default>
+          <el-alert
+              v-if="errorMessage"
+              :title="errorMessage"
+              type="error"
+              show-icon
+              :closable="false"
+              class="bgm-error-alert"/>
 
-        <section class="bgm-info-grid">
-          <div class="bgm-info-item">
-            <span class="bgm-info-label">绑定邮箱</span>
-            <span class="bgm-info-value" :title="me.email">{{ me.email || '-' }}</span>
-          </div>
-          <div class="bgm-info-item">
-            <span class="bgm-info-label">注册日期</span>
-            <span class="bgm-info-value is-tabular">{{ me.regTime || '-' }}</span>
-          </div>
-        </section>
+          <div v-else-if="me.username || me.id" class="bgm-profile">
+            <section class="bgm-hero">
+              <div class="bgm-avatar-wrap">
+                <el-avatar :src="me.avatar?.large" :size="64" class="bgm-avatar"/>
+              </div>
+              <div class="bgm-identity">
+                <div class="bgm-name-row">
+                  <h3 class="bgm-name">{{ me.nickname || me.username || me.id }}</h3>
+                  <span v-if="me.nickname && me.username && me.nickname !== me.username" class="bgm-handle">
+                    @{{ me.username }}
+                  </span>
+                </div>
+                <p class="bgm-sign">{{ me.sign || '暂无个人签名' }}</p>
+                <a
+                    v-if="me.url"
+                    class="bgm-home-link"
+                    :href="me.url"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                  {{ me.url }}
+                </a>
+              </div>
+              <div class="bgm-expiry-pill" :class="me.expiresDays > 3 ? 'is-valid' : 'is-expiring'">
+                <span class="bgm-expiry-dot"/>
+                <span>剩余 {{ me.expiresDays }} 天</span>
+              </div>
+            </section>
 
-        <div class="bgm-footer">
-          <el-button
-              v-if="me.url"
-              type="primary"
-              plain
-              size="small"
-              icon="Link"
-              @click="openHome">
-            打开 Bangumi 主页
-          </el-button>
-          <el-button size="small" bg text icon="Close" @click="dialogVisible = false">
-            关闭
-          </el-button>
-        </div>
-      </div>
+            <section class="bgm-info-grid">
+              <div class="bgm-info-item">
+                <span class="bgm-info-label">绑定邮箱</span>
+                <span class="bgm-info-value" :title="me.email">{{ me.email || '-' }}</span>
+              </div>
+              <div class="bgm-info-item">
+                <span class="bgm-info-label">注册日期</span>
+                <span class="bgm-info-value is-tabular">{{ me.regTime || '-' }}</span>
+              </div>
+            </section>
+
+            <div class="bgm-footer">
+              <el-button
+                  v-if="me.url"
+                  type="primary"
+                  plain
+                  size="small"
+                  icon="Link"
+                  @click="openHome">
+                打开 Bangumi 主页
+              </el-button>
+              <el-button size="small" bg text icon="Close" @click="dialogVisible = false">
+                关闭
+              </el-button>
+            </div>
+          </div>
+        </template>
+      </el-skeleton>
     </div>
   </el-dialog>
 </template>
@@ -301,6 +334,62 @@ defineExpose({show})
 
 .bgm-footer :deep(.el-button + .el-button) {
   margin-left: 0;
+}
+
+.sk-bgm-avatar {
+  width: 64px;
+  height: 64px;
+  display: block;
+}
+
+.sk-bgm-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-bgm-name {
+  width: 120px;
+  height: 18px;
+}
+
+.sk-bgm-sign {
+  width: 78%;
+  height: 12px;
+}
+
+.sk-bgm-url {
+  width: 150px;
+  height: 11px;
+}
+
+.sk-bgm-expiry {
+  width: 82px;
+  height: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.sk-bgm-label {
+  width: 56px;
+  height: 11px;
+}
+
+.sk-bgm-value {
+  width: 75%;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.sk-bgm-btn {
+  width: 124px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.sk-bgm-btn.is-short {
+  width: 60px;
 }
 
 @media (max-width: 560px) {

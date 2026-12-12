@@ -442,8 +442,8 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
-  acorn@8.19.0:
-    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
+  acorn@8.19.1:
+    resolution: {integrity: sha512-mInUbZ0iZgx5X8kwOZ+LK7J5K/B4Ykb9KSZ63JVNFtbyFH2k7yj+dsjntynqwms6O3q9ck37mK22aDRoqi7+KA==}
     engines: {node: '>=0.4.0'}
     hasBin: true
 
@@ -1336,7 +1336,7 @@ snapshots:
     dependencies:
       vue: 3.5.47
 
-  acorn@8.19.0: {}
+  acorn@8.19.1: {}
 
   ansi-styles@4.3.0:
     dependencies:
@@ -1591,7 +1591,7 @@ snapshots:
 
   mlly@1.8.2:
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.1
       pathe: 2.0.3
       pkg-types: 1.3.1
       ufo: 1.6.4
@@ -1701,7 +1701,7 @@ snapshots:
   terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
-      acorn: 8.19.0
+      acorn: 8.19.1
       commander: 2.20.3
       source-map-support: 0.5.21
 
@@ -1716,7 +1716,7 @@ snapshots:
 
   unimport@6.5.0(rolldown@1.4.0)(vite@8.4.2(terser@5.51.4)):
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.1
       escape-string-regexp: 5.0.0
       estree-walker: 3.0.3
       local-pkg: 1.2.1

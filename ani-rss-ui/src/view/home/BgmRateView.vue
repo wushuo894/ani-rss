@@ -6,37 +6,55 @@
       center
       width="min(390px, calc(100vw - 32px))"
       title="Bangumi 评分">
-    <div v-loading="loading" class="bgm-rate-body">
+    <div class="bgm-rate-body">
       <div v-if="ani.title" class="bgm-rate-anime" :title="ani.title">
         {{ ani.title }}
       </div>
 
-      <div class="bgm-rate-hero">
-        <div class="bgm-rate-score" :class="{ 'is-empty': !ani.score }">
-          <span class="bgm-rate-num">{{ ani.score > 0 ? ani.score : '--' }}</span>
-          <span v-if="ani.score > 0" class="bgm-rate-max">/ 10</span>
-        </div>
-        <span class="bgm-rate-pill" :class="{ 'is-active': ani.score > 0 }">
-          {{ ani.score > 0 ? texts[ani.score - 1] : '点击下方星级进行评分' }}
-        </span>
-      </div>
+      <el-skeleton :loading="loading" animated class="bgm-rate-skeleton">
+        <template #template>
+          <div class="bgm-rate-hero">
+            <el-skeleton-item variant="h1" class="sk-rate-num"/>
+            <el-skeleton-item variant="rect" class="sk-rate-pill"/>
+          </div>
+          <div class="bgm-rate-stars-box">
+            <el-skeleton-item variant="rect" class="sk-rate-stars"/>
+          </div>
+          <div class="bgm-rate-footer">
+            <el-skeleton-item variant="button" class="sk-rate-btn"/>
+            <el-skeleton-item variant="button" class="sk-rate-btn"/>
+          </div>
+        </template>
+        <template #default>
+          <div class="bgm-rate-hero">
+            <div class="bgm-rate-score" :class="{ 'is-empty': !ani.score }">
+              <span class="bgm-rate-num">{{ ani.score > 0 ? ani.score : '--' }}</span>
+              <span v-if="ani.score > 0" class="bgm-rate-max">/ 10</span>
+            </div>
+            <span class="bgm-rate-pill" :class="{ 'is-active': ani.score > 0 }">
+              {{ ani.score > 0 ? texts[ani.score - 1] : '点击下方星级进行评分' }}
+            </span>
+          </div>
 
-      <div class="bgm-rate-stars-box">
-        <el-rate
-            v-model="ani.score"
-            :max="10"
-            :min="0"
-            :colors="['#fbbf24', '#fbbf24', '#f59e0b']"/>
-      </div>
+          <div class="bgm-rate-stars-box">
+            <el-rate
+                v-model="ani.score"
+                :max="10"
+                :min="0"
+                :disabled="saving"
+                :colors="['#fbbf24', '#fbbf24', '#f59e0b']"/>
+          </div>
 
-      <div class="bgm-rate-footer">
-        <el-button :icon="Ban" type="danger" plain :disabled="!ani.score" @click="clearRate">
-          清空评分
-        </el-button>
-        <el-button :icon="Save" type="primary" @click="setRate(ani)">
-          保存评分
-        </el-button>
-      </div>
+          <div class="bgm-rate-footer">
+            <el-button :icon="Ban" type="danger" plain :loading="saving" :disabled="!ani.score" @click="clearRate">
+              清空评分
+            </el-button>
+            <el-button :icon="Save" type="primary" :loading="saving" @click="setRate(ani)">
+              保存评分
+            </el-button>
+          </div>
+        </template>
+      </el-skeleton>
     </div>
   </el-dialog>
 </template>
@@ -59,6 +77,7 @@ const ani = ref({
 })
 
 const loading = ref(false)
+const saving = ref(false)
 
 const show = (v) => {
   ani.value = JSON.parse(JSON.stringify(v))
@@ -74,7 +93,14 @@ const show = (v) => {
 
 const clearRate = () => {
   ani.value.score = 0
-  rate(ani.value)
+  saving.value = true
+  http.rate(ani.value)
+      .then(res => {
+        ani.value.score = res.data
+      })
+      .finally(() => {
+        saving.value = false
+      })
 }
 
 const rate = (v) => {
@@ -89,7 +115,7 @@ const rate = (v) => {
 }
 
 const setRate = (v) => {
-  loading.value = true
+  saving.value = true
   http.setRate(v)
       .then(res => {
         ani.value.score = res.data
@@ -100,7 +126,7 @@ const setRate = (v) => {
         }
       })
       .finally(() => {
-        loading.value = false
+        saving.value = false
       })
 }
 
@@ -206,5 +232,37 @@ defineExpose({show})
 .bgm-rate-footer :deep(.el-button) {
   flex: 1;
   margin-left: 0;
+}
+
+.bgm-rate-skeleton {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.sk-rate-num {
+  width: 72px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.sk-rate-pill {
+  width: 140px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.sk-rate-stars {
+  width: 240px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.sk-rate-btn {
+  flex: 1;
+  height: 32px;
+  border-radius: 8px;
 }
 </style>

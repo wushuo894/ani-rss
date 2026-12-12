@@ -15,15 +15,21 @@
       @close="cancelBatchMatch">
     <div class="match-content">
       <el-radio-group v-model="addAni.match" class="match-radio-list">
-        <div v-for="(regexItems, idx) in regexList" :key="idx" class="match-item">
-          <el-radio :label="JSON.stringify(regexItems)"
-                    :value="JSON.stringify(regexItems.map(it => it.regex))">
-            <template v-if="regexItems.length">
-              <span v-for="regexItem in regexItems" :key="regexItem.label" class="match-tag-pill">
-                {{ regexItem.label }}
-              </span>
-            </template>
-            <span v-else class="match-tag-pill is-all">全部</span>
+        <div
+            v-for="(regexItems, idx) in regexList"
+            :key="idx"
+            class="match-item"
+            :class="{ 'is-selected': addAni.match === matchValue(regexItems) }"
+            @click="addAni.match = matchValue(regexItems)">
+          <el-radio class="match-radio" :value="matchValue(regexItems)">
+            <div class="match-tags">
+              <template v-if="regexItems.length">
+                <span v-for="regexItem in regexItems" :key="regexItem.label" class="match-tag-pill">
+                  {{ regexItem.label }}
+                </span>
+              </template>
+              <span v-else class="match-tag-pill is-all">全部</span>
+            </div>
           </el-radio>
         </div>
       </el-radio-group>
@@ -466,6 +472,8 @@ const cancelBatchMatch = () => {
   batchMatchGroup.value = null
 }
 
+const matchValue = (regexItems) => JSON.stringify(regexItems.map(it => it.regex))
+
 const showTag = () => window.innerWidth > 900
 const open = (url) => window.open(url)
 
@@ -506,18 +514,51 @@ const copy = (v) => {
 }
 
 .match-radio-list {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 8px;
 }
 
 .match-item {
   width: 100%;
-  padding: 6px 10px;
   border-radius: 9px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.match-item:hover {
+  border-color: var(--app-border-hover);
+  background: var(--el-fill-color-light);
+}
+
+.match-item.is-selected {
+  border-color: color-mix(in srgb, var(--el-color-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--el-color-primary) 8%, var(--el-fill-color-lighter));
+}
+
+.match-radio {
+  width: 100%;
+  height: auto;
+  margin-right: 0;
+  padding: 10px 12px;
+  align-items: center;
+}
+
+.match-radio :deep(.el-radio__label) {
+  flex: 1;
+  min-width: 0;
+  padding-left: 10px;
+}
+
+.match-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }
 
 .match-tag-pill {
@@ -525,7 +566,6 @@ const copy = (v) => {
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  margin-right: 4px;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;

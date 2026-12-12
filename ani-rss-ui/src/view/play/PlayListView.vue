@@ -7,47 +7,66 @@
       center
       width="min(760px, calc(100vw - 24px))"
       :title="ani.title">
-    <div v-loading="listLoading" class="playlist-wrap">
-      <template v-if="list.length || listLoading">
-        <el-scrollbar max-height="60vh" class="playlist-scrollbar">
+    <div class="playlist-wrap">
+      <el-skeleton :loading="listLoading" animated>
+        <template #template>
           <div class="episode-grid">
-            <article
-                v-for="(it, index) in list"
-                :key="it.title || index"
-                class="episode-card"
-                role="button"
-                tabindex="0"
-                @click="playStartShow(it)"
-                @keydown.enter="playStartShow(it)">
+            <div v-for="idx in 6" :key="idx" class="episode-card is-skeleton">
               <div class="episode-info">
-                <el-tooltip :content="it.title" placement="top">
-                  <div class="episode-title">{{ it.title }}</div>
-                </el-tooltip>
-                <div class="episode-meta">
-                  <span>{{ it.formatSize }}</span>
-                  <span class="episode-dot">·</span>
-                  <span>{{ it.lastModifyFormat }}</span>
-                </div>
+                <el-skeleton-item variant="text" class="sk-ep-title"/>
+                <el-skeleton-item variant="text" class="sk-ep-meta"/>
               </div>
-              <span class="episode-play-btn" aria-hidden="true">
-                <el-icon><VideoPlay/></el-icon>
-              </span>
-            </article>
+              <el-skeleton-item variant="circle" class="sk-ep-play"/>
+            </div>
           </div>
-        </el-scrollbar>
-        <div class="playlist-footer">
-          <span class="playlist-count">共 <strong>{{ list.length }}</strong> 项</span>
-          <el-button bg text size="small" icon="Close" @click="dialogVisible = false">关闭</el-button>
-        </div>
-      </template>
+          <div class="playlist-footer">
+            <el-skeleton-item variant="text" class="sk-ep-count"/>
+            <el-skeleton-item variant="button" class="sk-ep-close"/>
+          </div>
+        </template>
+        <template #default>
+          <template v-if="list.length">
+            <el-scrollbar max-height="60vh" class="playlist-scrollbar">
+              <div class="episode-grid">
+                <article
+                    v-for="(it, index) in list"
+                    :key="it.title || index"
+                    class="episode-card"
+                    role="button"
+                    tabindex="0"
+                    @click="playStartShow(it)"
+                    @keydown.enter="playStartShow(it)">
+                  <div class="episode-info">
+                    <el-tooltip :content="it.title" placement="top">
+                      <div class="episode-title">{{ it.title }}</div>
+                    </el-tooltip>
+                    <div class="episode-meta">
+                      <span>{{ it.formatSize }}</span>
+                      <span class="episode-dot">·</span>
+                      <span>{{ it.lastModifyFormat }}</span>
+                    </div>
+                  </div>
+                  <span class="episode-play-btn" aria-hidden="true">
+                    <el-icon><VideoPlay/></el-icon>
+                  </span>
+                </article>
+              </div>
+            </el-scrollbar>
+            <div class="playlist-footer">
+              <span class="playlist-count">共 <strong>{{ list.length }}</strong> 项</span>
+              <el-button bg text size="small" icon="Close" @click="dialogVisible = false">关闭</el-button>
+            </div>
+          </template>
 
-      <div v-else class="playlist-empty">
-        <div class="playlist-empty-icon">
-          <el-icon><VideoPlay/></el-icon>
-        </div>
-        <div class="playlist-empty-title">暂无可播放剧集</div>
-        <div class="playlist-empty-desc">未下载集数或 Docker 路径映射存在问题</div>
-      </div>
+          <div v-else class="playlist-empty">
+            <div class="playlist-empty-icon">
+              <el-icon><VideoPlay/></el-icon>
+            </div>
+            <div class="playlist-empty-title">暂无可播放剧集</div>
+            <div class="playlist-empty-desc">未下载集数或 Docker 路径映射存在问题</div>
+          </div>
+        </template>
+      </el-skeleton>
     </div>
   </el-dialog>
 </template>
@@ -230,6 +249,41 @@ defineExpose({
 .playlist-empty-desc {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.episode-card.is-skeleton {
+  cursor: default;
+  pointer-events: none;
+}
+
+.sk-ep-title {
+  width: 78%;
+  height: 15px;
+  display: block;
+}
+
+.sk-ep-meta {
+  width: 48%;
+  height: 11px;
+  margin-top: 8px;
+  display: block;
+}
+
+.sk-ep-play {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.sk-ep-count {
+  width: 56px;
+  height: 14px;
+}
+
+.sk-ep-close {
+  width: 60px;
+  height: 24px;
+  border-radius: 6px;
 }
 
 @media (max-width: 600px) {
