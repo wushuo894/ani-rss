@@ -32,6 +32,26 @@ public class HttpReq {
     static {
         COOKIE_MANAGER = new CookieManager();
         COOKIE_MANAGER.setCookiePolicy(CookiePolicy.ACCEPT_ALL);
+
+        Authenticator.setDefault(
+                new Authenticator() {
+                    @Override
+                    public PasswordAuthentication getPasswordAuthentication() {
+                        RequestorType requestorType = getRequestorType();
+                        if (requestorType == RequestorType.SERVER) {
+                            return null;
+                        }
+                        Config config = ConfigUtil.CONFIG;
+                        String proxyUsername = config.getProxyUsername();
+                        String proxyPassword = config.getProxyPassword();
+
+                        if (StrUtil.isAllNotBlank(proxyUsername, proxyPassword)) {
+                            return new PasswordAuthentication(proxyUsername, proxyPassword.toCharArray());
+                        }
+                        return null;
+                    }
+                }
+        );
     }
 
     private static void config(HttpRequest req) {
@@ -98,40 +118,31 @@ public class HttpReq {
      */
     public static void setProxy(HttpRequest req, Config config) {
         String url = req.getUrl();
-        Boolean proxy = config.getProxy();
+        boolean proxy = config.getProxy();
         if (!proxy) {
+            req.setProxy(Proxy.NO_PROXY);
             log.debug("代理未开启 {}", url);
             return;
         }
 
-        if (!isProxy(url)) {
-            // 不进行代理
+        if (!isProxy(url, config)) {
+            // 不进行代理，显式清除可能已设置的旧代理（例如 testProxy 场景）
+            req.setProxy(Proxy.NO_PROXY);
             return;
         }
 
         String proxyHost = config.getProxyHost();
         Integer proxyPort = config.getProxyPort();
+        Proxy.Type proxyType = config.getProxyType();
         if (StrUtil.isBlank(proxyHost) || Objects.isNull(proxyPort)) {
+            req.setProxy(Proxy.NO_PROXY);
             log.debug("代理参数不全 {}", url);
             return;
         }
-
-        String proxyUsername = config.getProxyUsername();
-        String proxyPassword = config.getProxyPassword();
         try {
-            req.setHttpProxy(proxyHost, proxyPort);
-            Authenticator.setDefault(
-                    new Authenticator() {
-                        @Override
-                        public PasswordAuthentication getPasswordAuthentication() {
-                            if (StrUtil.isAllNotBlank(proxyUsername, proxyPassword)) {
-                                return new PasswordAuthentication(proxyUsername, proxyPassword.toCharArray());
-                            }
-                            return null;
-                        }
-                    }
-            );
-            log.debug("使用代理 {}", url);
+            req.setProxy(new Proxy(proxyType,
+                    new InetSocketAddress(proxyHost, proxyPort)));
+            log.debug("使用代理 {} ({})", url, proxyType);
         } catch (Exception e) {
             log.error("设置代理出现问题 {}", url);
             log.error(e.getMessage(), e);
@@ -163,16 +174,22 @@ public class HttpReq {
     }
 
     /**
-     * 是否代理
+     * 判断指定链接是否命中配置中的代理域名列表
      *
-     * @param url 链接
+     * @param url    链接
+     * @param config 代理配置
      * @return 是否使用代理
      */
-    public static Boolean isProxy(String url) {
+    public static Boolean isProxy(String url, Config config) {
         String host = URLUtil.url(url).getHost();
+        if (StrUtil.isBlank(host)) {
+            return false;
+        }
 
-        Config config = ConfigUtil.CONFIG;
-        String proxyList = config.getProxyList();
+        String proxyList = StrUtil.blankToDefault(config.getProxyList(), "");
+        if (StrUtil.isBlank(proxyList)) {
+            return false;
+        }
 
         String key = StrFormatter.format("proxyList:{}", SecureUtil.md5(proxyList));
 
