@@ -84,8 +84,25 @@
             </el-button>
           </div>
         </div>
-        <div v-loading="loading" class="scroll-container">
-          <el-tabs v-model="activeName" class="week-tabs source-week-tabs">
+        <div class="scroll-container">
+          <el-skeleton :loading="loading" animated class="catalog-skeleton">
+            <template #template>
+              <div class="catalog-skeleton-tabs">
+                <el-skeleton-item v-for="idx in 7" :key="idx" variant="rect" class="sk-week-tab"/>
+              </div>
+              <div class="catalog-skeleton-list">
+                <div v-for="idx in 7" :key="idx" class="catalog-skeleton-row">
+                  <el-skeleton-item variant="image" class="sk-cover"/>
+                  <el-skeleton-item variant="text" class="sk-anime-title"/>
+                  <div class="sk-anime-badges">
+                    <el-skeleton-item variant="rect" class="sk-pill"/>
+                    <el-skeleton-item v-if="idx % 2 === 1" variant="rect" class="sk-pill is-status"/>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <template #default>
+              <el-tabs v-model="activeName" class="week-tabs source-week-tabs">
             <el-tab-pane
                 v-for="week in data.weeks"
                 :key="week.weekLabel"
@@ -117,59 +134,79 @@
                           </div>
                         </div>
                       </template>
-                      <div v-if="selectName === anime.id" v-loading="groupLoading" class="group-content">
-                        <el-collapse accordion>
-                          <el-collapse-item v-for="group in groups[anime.id]" :key="group.rss">
-                            <template #title>
-                              <div class="group-title-wrapper">
-                                <div class="group-checkbox-wrapper">
-                                  <el-checkbox
-                                      :value="JSON.stringify(group)"
-                                      class="checkbox-margin"
-                                      @click.stop
-                                      @change="batchGroupChange($event, group)"/>
+                      <div v-if="selectName === anime.id" class="group-content">
+                        <el-skeleton :loading="groupLoading" animated>
+                          <template #template>
+                            <div class="group-skeleton-list">
+                              <div v-for="idx in 3" :key="idx" class="group-skeleton-row">
+                                <el-skeleton-item variant="rect" class="sk-checkbox"/>
+                                <div class="sk-main">
+                                  <el-skeleton-item variant="text" class="sk-name"/>
+                                  <el-skeleton-item variant="text" class="sk-date"/>
                                 </div>
-                                <div class="group-label">
-                                  <span class="group-name" :title="group.name">{{ group.name }}</span>
-                                  <span v-if="groupUpdateText(group)" class="group-update-day">
-                                    {{ groupUpdateText(group) }}
-                                  </span>
+                                <div v-if="showTag()" class="sk-tags">
+                                  <el-skeleton-item variant="rect" class="sk-tag"/>
+                                  <el-skeleton-item variant="rect" class="sk-tag is-short"/>
                                 </div>
-                                <div v-if="showTag()" class="group-tags">
-                                  <span
-                                      v-for="tag in group.groupRegex?.tags || []"
-                                      :key="tag"
-                                      class="group-tag-pill">
-                                    {{ tag }}
-                                  </span>
-                                </div>
-                                <div class="group-action">
-                                  <el-button size="small" type="primary" plain icon="Plus" @click.stop="callback(group)">
-                                    添加
-                                  </el-button>
-                                </div>
-                              </div>
-                            </template>
-                            <div class="group-items">
-                              <div v-for="ti in group.items" :key="ti.title" class="torrent-row-card">
-                                <div class="torrent-row-title">{{ ti.title }}</div>
-                                <div class="item-footer">
-                                  <span class="torrent-row-meta">
-                                    {{ ti.formatSize }} · {{ ti.publishedAt }}
-                                  </span>
-                                  <div class="torrent-row-actions">
-                                    <el-tooltip content="复制磁力链接" placement="top">
-                                      <el-button size="small" :icon="DocumentCopy" bg text @click="copy(ti.magnet)"/>
-                                    </el-tooltip>
-                                    <el-tooltip v-if="ti.torrent" content="下载种子" placement="top">
-                                      <el-button size="small" :icon="DownloadIcon" bg text @click="open(ti.torrent)"/>
-                                    </el-tooltip>
-                                  </div>
-                                </div>
+                                <el-skeleton-item variant="button" class="sk-action"/>
                               </div>
                             </div>
-                          </el-collapse-item>
-                        </el-collapse>
+                          </template>
+                          <template #default>
+                            <el-collapse accordion>
+                              <el-collapse-item v-for="group in groups[anime.id]" :key="group.rss">
+                                <template #title>
+                                  <div class="group-title-wrapper">
+                                    <div class="group-checkbox-wrapper">
+                                      <el-checkbox
+                                          :value="JSON.stringify(group)"
+                                          class="checkbox-margin"
+                                          @click.stop
+                                          @change="batchGroupChange($event, group)"/>
+                                    </div>
+                                    <div class="group-label">
+                                      <span class="group-name" :title="group.name">{{ group.name }}</span>
+                                      <span v-if="groupUpdateText(group)" class="group-update-day">
+                                        {{ groupUpdateText(group) }}
+                                      </span>
+                                    </div>
+                                    <div v-if="showTag()" class="group-tags">
+                                      <span
+                                          v-for="tag in group.groupRegex?.tags || []"
+                                          :key="tag"
+                                          class="group-tag-pill">
+                                        {{ tag }}
+                                      </span>
+                                    </div>
+                                    <div class="group-action">
+                                      <el-button size="small" type="primary" plain icon="Plus" @click.stop="callback(group)">
+                                        添加
+                                      </el-button>
+                                    </div>
+                                  </div>
+                                </template>
+                                <div class="group-items">
+                                  <div v-for="ti in group.items" :key="ti.title" class="torrent-row-card">
+                                    <div class="torrent-row-title">{{ ti.title }}</div>
+                                    <div class="item-footer">
+                                      <span class="torrent-row-meta">
+                                        {{ ti.formatSize }} · {{ ti.publishedAt }}
+                                      </span>
+                                      <div class="torrent-row-actions">
+                                        <el-tooltip content="复制磁力链接" placement="top">
+                                          <el-button size="small" :icon="DocumentCopy" bg text @click="copy(ti.magnet)"/>
+                                        </el-tooltip>
+                                        <el-tooltip v-if="ti.torrent" content="下载种子" placement="top">
+                                          <el-button size="small" :icon="DownloadIcon" bg text @click="open(ti.torrent)"/>
+                                        </el-tooltip>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </el-collapse-item>
+                            </el-collapse>
+                          </template>
+                        </el-skeleton>
                       </div>
                     </el-collapse-item>
                   </el-collapse>
@@ -177,6 +214,8 @@
               </el-scrollbar>
             </el-tab-pane>
           </el-tabs>
+            </template>
+          </el-skeleton>
         </div>
       </div>
     </el-checkbox-group>
@@ -562,6 +601,81 @@ const copy = (v) => {
   height: 560px;
 }
 
+.catalog-skeleton {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.catalog-skeleton-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  overflow: hidden;
+}
+
+.sk-week-tab {
+  width: 66px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+.catalog-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 6px 8px 2px;
+  overflow: hidden;
+}
+
+.catalog-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 62px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+}
+
+.sk-cover {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.sk-anime-title {
+  flex: 1;
+  max-width: 280px;
+  height: 15px;
+}
+
+.sk-anime-badges {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sk-pill {
+  width: 48px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.sk-pill.is-status {
+  width: 52px;
+}
+
 .source-week-tabs :deep(.el-tabs__header) {
   margin-bottom: 10px;
 }
@@ -704,6 +818,72 @@ const copy = (v) => {
 
 .group-content {
   min-height: 50px;
+}
+
+.group-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.group-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+
+.sk-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.sk-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sk-name {
+  width: 110px;
+  height: 14px;
+}
+
+.sk-date {
+  width: 68px;
+  height: 12px;
+}
+
+.sk-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sk-tag {
+  width: 52px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.sk-tag.is-short {
+  width: 38px;
+}
+
+.sk-action {
+  width: 58px;
+  height: 24px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .group-title-wrapper {
