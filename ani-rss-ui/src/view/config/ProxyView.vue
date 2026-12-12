@@ -115,8 +115,20 @@
             :class="`is-${site.state}`">
           <div class="site-card-top">
             <div class="site-identity">
-              <span class="site-name">{{ site.label }}</span>
-              <span class="site-host" :title="site.url">{{ formatUrlLabel(site.url) }}</span>
+              <span class="site-logo">
+                <img
+                    v-if="site.logo"
+                    v-show="site.logoLoaded"
+                    :src="site.logo"
+                    :alt="site.label"
+                    referrerpolicy="no-referrer"
+                    @load="site.logoLoaded = true"/>
+                <span v-if="!site.logoLoaded" class="site-logo-text">{{ site.label.charAt(0).toUpperCase() }}</span>
+              </span>
+              <div class="site-meta">
+                <span class="site-name">{{ site.label }}</span>
+                <span class="site-host" :title="site.url">{{ formatUrlLabel(site.url) }}</span>
+              </div>
             </div>
 
             <div class="site-card-actions">
@@ -191,11 +203,28 @@ import {ElMessage} from "element-plus";
 import {Close, Key, RefreshRight, User} from "@element-plus/icons-vue";
 import {testProxy} from "@/js/http.js";
 import {base64Encode} from "@/js/global.js";
+import mikanIcon from "@/icon/icon-Mikan.png";
+import nyaaIcon from "@/icon/icon-Nyaa.png";
+import acgRipIcon from "@/icon/icon-ACGRIP.png";
+import githubIcon from "@/icon/icon-GitHub.png";
+import googleIcon from "@/icon/icon-Google.png";
+import bangumiIcon from "@/icon/icon-Bangumi.png";
+import tmdbIcon from "@/icon/icon-TMDB.png";
 
-const createSite = (label, url, custom = false) => ({
+const faviconOf = url => {
+  try {
+    return `${new URL(url).origin}/favicon.ico`
+  } catch {
+    return ''
+  }
+}
+
+const createSite = (label, url, {custom = false, logo = faviconOf(url)} = {}) => ({
   label,
   url,
   custom,
+  logo,
+  logoLoaded: false,
   loading: false,
   state: 'idle', // idle | testing | success | error
   status: 0,
@@ -204,14 +233,14 @@ const createSite = (label, url, custom = false) => ({
 })
 
 const sites = ref([
-  createSite('Mikan', 'https://mikanani.me'),
-  createSite('Mikan TV', 'https://mikanime.tv'),
-  createSite('Nyaa', 'https://nyaa.si'),
-  createSite('ACG.RIP', 'https://acg.rip'),
-  createSite('GitHub', 'https://github.com'),
-  createSite('Google', 'https://www.google.com'),
-  createSite('Bangumi', 'https://bgm.tv'),
-  createSite('TMDB', 'https://www.themoviedb.org')
+  createSite('Mikan', 'https://mikanani.me', {logo: mikanIcon}),
+  createSite('Mikan TV', 'https://mikanime.tv', {logo: mikanIcon}),
+  createSite('Nyaa', 'https://nyaa.si', {logo: nyaaIcon}),
+  createSite('ACG.RIP', 'https://acg.rip', {logo: acgRipIcon}),
+  createSite('GitHub', 'https://github.com', {logo: githubIcon}),
+  createSite('Google', 'https://www.google.com', {logo: googleIcon}),
+  createSite('Bangumi', 'https://bgm.tv', {logo: bangumiIcon}),
+  createSite('TMDB', 'https://www.themoviedb.org', {logo: tmdbIcon})
 ])
 
 const customUrl = ref('')
@@ -304,7 +333,7 @@ const addAndTestCustom = () => {
   }
   let target = sites.value.find(s => s.url === normalized)
   if (!target) {
-    sites.value.push(createSite(formatUrlLabel(normalized), normalized, true))
+    sites.value.push(createSite(formatUrlLabel(normalized), normalized, {custom: true}))
     target = sites.value[sites.value.length - 1]
   }
   customUrl.value = ''
@@ -549,12 +578,45 @@ const props = defineProps(['config'])
 
 .site-card-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
 .site-identity {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-logo {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: #fff;
+}
+
+.site-logo img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.site-logo-text {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--el-color-primary);
+}
+
+.site-meta {
   min-width: 0;
   flex: 1;
   display: flex;
