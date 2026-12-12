@@ -3,6 +3,7 @@ package ani.rss.service;
 import ani.rss.commons.FileUtils;
 import ani.rss.commons.GsonStatic;
 import ani.rss.commons.MavenUtils;
+import ani.rss.config.AniRssProperties;
 import ani.rss.config.DefaultConfigFactory;
 import ani.rss.download.BaseDownload;
 import ani.rss.entity.*;
@@ -27,7 +28,6 @@ import cn.hutool.http.HttpRequest;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.GitProperties;
 import org.springframework.stereotype.Service;
 
@@ -52,8 +52,8 @@ public class ConfigService {
     @Resource
     private GitProperties gitProperties;
 
-    @Value("${ani-rss.themes-source}")
-    private String themesSource;
+    @Resource
+    private AniRssProperties aniRssProperties;
 
     public Config config() {
         String version = MavenUtils.getVersion();
@@ -216,6 +216,7 @@ public class ConfigService {
 
         if (refresh) {
             // 请求远程主题索引，校验响应状态后解析主题列表
+            String themesSource = aniRssProperties.getThemesSource();
             log.info("themes-source: {}", themesSource);
             Themes themes = HttpReq.get(themesSource)
                     .thenFunction(res -> {
