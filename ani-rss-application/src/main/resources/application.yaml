@@ -35,3 +35,12 @@ springdoc:
 
 ani-rss:
   themes-source: "https://ani-rss-css.wushuo.top/themes.json"
+  sources:
+    mikan:
+      host: "https://mikanani.me"
+    anibt:
+      host: "https://anibt.net"
+    anime-garden:
+      api-host: "https://api.animes.garden"
+      web-host: "https://animes.garden"
+      bgm-host: "https://bgm.animes.garden"

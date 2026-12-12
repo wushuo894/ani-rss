@@ -4,10 +4,17 @@ import ani.rss.commons.FileUtils;
 import ani.rss.commons.GroupRegexUtils;
 import ani.rss.commons.GsonStatic;
 import ani.rss.comparator.WeekComparator;
+import ani.rss.config.AniRssProperties;
 import ani.rss.entity.Ani;
 import ani.rss.entity.AnimeGarden;
 import ani.rss.entity.BgmInfo;
 import ani.rss.entity.GroupRegex;
+import ani.rss.entity.dto.RssSourceGroupQueryDTO;
+import ani.rss.entity.dto.RssSourceQueryDTO;
+import ani.rss.entity.source.RssSourceCatalog;
+import ani.rss.entity.source.RssSourceConverter;
+import ani.rss.entity.source.RssSourceGroup;
+import ani.rss.enums.RssSourceTypeEnum;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.BgmUtil;
@@ -24,11 +31,33 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class AnimeGardenService {
-    private static final String HOST = "https://api.animes.garden";
+public class AnimeGardenService implements RssSourceProvider {
 
     @Resource
     private CacheService cacheService;
+
+    private String getApiHost() {
+        return AniRssProperties.current().getSources().getAnimeGarden().normalizedApiHost();
+    }
+
+    private String getBgmHost() {
+        return AniRssProperties.current().getSources().getAnimeGarden().normalizedBgmHost();
+    }
+
+    @Override
+    public RssSourceTypeEnum type() {
+        return RssSourceTypeEnum.ANIME_GARDEN;
+    }
+
+    @Override
+    public RssSourceCatalog listCatalog(RssSourceQueryDTO query) {
+        return RssSourceConverter.fromAnimeGarden(list(StrUtil.blankToDefault(query.getBgmUrl(), "")));
+    }
+
+    @Override
+    public List<RssSourceGroup> listGroups(RssSourceGroupQueryDTO query) {
+        return RssSourceConverter.fromAnimeGardenGroups(group(query.getId()));
+    }
 
     public List<AnimeGarden.Week> list(String bgmUrl) {
         List<AnimeGarden.Week> weekList = new ArrayList<>();
@@ -63,7 +92,10 @@ public class AnimeGardenService {
                 .distinct()
                 .toList();
 
-        List<AnimeGarden.Subject> subjectList = HttpReq.get(HOST + "/subjects")
+        String apiHost = getApiHost();
+        String bgmHost = getBgmHost();
+
+        List<AnimeGarden.Subject> subjectList = HttpReq.get(apiHost + "/subjects")
                 .thenFunction(res -> {
                     HttpReq.assertStatus(res);
                     JsonObject jsonObject = GsonStatic.fromJson(res.body(), JsonObject.class);
@@ -80,7 +112,7 @@ public class AnimeGardenService {
                             .orElse(0.0);
 
                     String cover = StrUtil.format(
-                            "https://bgm.animes.garden/bangumi/subject/{}/poster.jpeg?quality=small", id);
+                            "{}/bangumi/subject/{}/poster.jpeg?quality=small", bgmHost, id);
 
                     boolean exists = bgmIdList.contains(subject.getId());
 
@@ -124,7 +156,8 @@ public class AnimeGardenService {
     }
 
     public List<AnimeGarden.Group> group(String bgmId) {
-        List<AnimeGarden.Item> items = HttpReq.get(HOST + "/resources")
+        String apiHost = getApiHost();
+        List<AnimeGarden.Item> items = HttpReq.get(apiHost + "/resources")
                 .form("subject", bgmId)
                 .form("pageSize", 200)
                 .form("duplicate", false)
@@ -162,7 +195,7 @@ public class AnimeGardenService {
 
                     String rss = StrUtil.format(
                             "{}/feed.xml?subject={}&fansub={}",
-                            HOST,
+                            apiHost,
                             bgmId,
                             name.replace("&", "%26")
                     );

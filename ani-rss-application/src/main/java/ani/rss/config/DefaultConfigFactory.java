@@ -117,7 +117,7 @@ public class DefaultConfigFactory {
                 telegram.org
                 """;
         return config.setRssSleepMinutes(15)
-                .setMikanHost("https://mikanani.me")
+                .setMikanHost(AniRssProperties.current().getSources().getMikan().normalizedHost())
                 .setTmdbApi("https://api.themoviedb.org")
                 .setTmdbApiKey("")
                 .setTmdbImage("https://image.tmdb.org")

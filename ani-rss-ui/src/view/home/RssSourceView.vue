@@ -1,7 +1,10 @@
 <template>
-  <BatchAdditionView ref="batchAdditionRef" v-model="batchAdditionDialogVisible" :items="batchAdditionItems"
-                     type="ani-bt"
-                     @done="batchDone"/>
+  <BatchAdditionView
+      ref="batchAdditionRef"
+      v-model="batchAdditionDialogVisible"
+      :items="batchAdditionItems"
+      :type="sourceMeta.rssType"
+      @done="batchDone"/>
   <el-dialog
       v-model="matchDialogVisible"
       append-to-body
@@ -36,28 +39,42 @@
       align-center
       center
       width="min(860px, calc(100vw - 24px))"
-      title="AniBT">
+      :title="sourceMeta.title">
     <el-checkbox-group v-model="rssList">
       <div class="content-wrapper">
         <div class="search-section">
-          <div class="search-header">
-            <el-input v-model:model-value="title" clearable placeholder="请输入番剧标题搜索…"
-                      prefix-icon="Search"
-                      @clear="()=>{
-                        title = ''
-                        search()
-                      }"
-                      @keyup.enter="search()"/>
-            <el-button :loading="searchLoading" type="primary" plain icon="Search" @click="search()">搜索</el-button>
+          <div v-if="sourceMeta.searchable" class="search-header">
+            <el-input
+                v-model:model-value="text"
+                clearable
+                placeholder="请输入番剧标题搜索…"
+                prefix-icon="Search"
+                @clear="() => { text = ''; search() }"
+                @keyup.enter="search"/>
+            <el-button :loading="searchLoading" type="primary" plain icon="Search" @click="search">搜索</el-button>
             <el-select
                 v-if="data.seasons.length"
-                v-model="season"
+                v-model="seasonSelect"
                 class="season-select"
-                :disabled="title.length > 0 || loading"
-                @change="change">
-              <el-option v-for="itemSeason in data.seasons" :key="itemSeason"
-                         :label="itemSeason" :value="itemSeason"/>
+                :disabled="text.length > 0 || loading"
+                @change="changeSeason">
+              <el-option
+                  v-for="season in data.seasons"
+                  :key="season.value"
+                  :label="season.label"
+                  :value="season.value"/>
             </el-select>
+            <el-button
+                v-if="sourceMeta.alwaysShowBatch || data.seasons.length"
+                :disabled="rssList.length < 1"
+                type="primary"
+                icon="Plus"
+                @click="batchAddition">
+              批量添加{{ rssList.length ? ` (${rssList.length})` : '' }}
+            </el-button>
+          </div>
+          <div v-else class="ag-toolbar">
+            <span class="ag-toolbar-hint">展开番剧并勾选字幕组，可一键批量添加</span>
             <el-button
                 :disabled="rssList.length < 1"
                 type="primary"
@@ -69,50 +86,65 @@
         </div>
         <div v-loading="loading" class="scroll-container">
           <el-tabs v-model="activeName" class="week-tabs source-week-tabs">
-            <el-tab-pane v-for="item in data.items" :key="item.weekdayLabel"
-                         :label="item.weekdayLabel" :name="item.weekdayLabel" lazy>
+            <el-tab-pane
+                v-for="week in data.weeks"
+                :key="week.weekLabel"
+                :label="week.weekLabel"
+                :name="week.weekLabel"
+                lazy>
               <el-scrollbar class="week-pane-scrollbar">
                 <div class="collapse-content">
                   <el-collapse accordion @change="collapseChange">
-                    <el-collapse-item v-for="anime in item.animes" :key="anime['bgmId']" :name="anime['bgmId']" class="source-anime-row">
+                    <el-collapse-item
+                        v-for="anime in week.items"
+                        :key="anime.id"
+                        :name="anime.id"
+                        class="source-anime-row">
                       <template #title>
                         <div class="collapse-title">
-                          <img :src="proxyImage(anime['cover'])" class="cover" v-if="anime.cover"
-                               @click.stop="open(`https://anibt.net/anime/${anime['bgmId']}`)">
-                          <span class="title-text" :title="anime.title.primary">{{ anime.title.primary }}</span>
+                          <img
+                              v-if="anime.cover"
+                              :src="proxyImage(anime.cover)"
+                              class="cover"
+                              @click.stop="anime.url && open(anime.url)">
+                          <span class="title-text" :title="anime.title">{{ anime.title }}</span>
                           <div class="anime-row-badges">
-                            <span v-if="anime['rating'] > 0" class="source-score-pill">
+                            <span v-if="anime.score > 0" class="source-score-pill">
                               <span>★</span>
-                              <span>{{ anime['rating'].toFixed(1) }}</span>
+                              <span>{{ anime.score.toFixed(1) }}</span>
                             </span>
-                            <span v-if="anime['exists']" class="source-exists-pill">已订阅</span>
+                            <span v-if="anime.exists" class="source-exists-pill">已订阅</span>
                           </div>
                         </div>
                       </template>
-                      <div v-if="selectName === anime.bgmId" v-loading="groupLoading"
-                           class="group-content">
+                      <div v-if="selectName === anime.id" v-loading="groupLoading" class="group-content">
                         <el-collapse accordion>
-                          <el-collapse-item v-for="group in groups[anime.bgmId]" :key="group.rss">
+                          <el-collapse-item v-for="group in groups[anime.id]" :key="group.rss">
                             <template #title>
                               <div class="group-title-wrapper">
                                 <div class="group-checkbox-wrapper">
-                                  <el-checkbox :value="JSON.stringify(group)" class="checkbox-margin" @click.stop
-                                               @change="batchGroupChange($event, group)"/>
+                                  <el-checkbox
+                                      :value="JSON.stringify(group)"
+                                      class="checkbox-margin"
+                                      @click.stop
+                                      @change="batchGroupChange($event, group)"/>
                                 </div>
                                 <div class="group-label">
                                   <span class="group-name" :title="group.name">{{ group.name }}</span>
-                                  <span v-if="group['lastUpdatedAt']" class="group-update-day">
-                                    {{ fromNow(group['lastUpdatedAt'], 'MM/DD/YYYY') }}
+                                  <span v-if="groupUpdateText(group)" class="group-update-day">
+                                    {{ groupUpdateText(group) }}
                                   </span>
                                 </div>
                                 <div v-if="showTag()" class="group-tags">
-                                  <span v-for="tag in group['groupRegex']['tags']" :key="tag"
-                                        class="group-tag-pill">
+                                  <span
+                                      v-for="tag in group.groupRegex?.tags || []"
+                                      :key="tag"
+                                      class="group-tag-pill">
                                     {{ tag }}
                                   </span>
                                 </div>
                                 <div class="group-action">
-                                  <el-button size="small" type="primary" plain @click.stop="callback(group)" icon="Plus">
+                                  <el-button size="small" type="primary" plain icon="Plus" @click.stop="callback(group)">
                                     添加
                                   </el-button>
                                 </div>
@@ -123,11 +155,14 @@
                                 <div class="torrent-row-title">{{ ti.title }}</div>
                                 <div class="item-footer">
                                   <span class="torrent-row-meta">
-                                    {{ ti['formatSize'] }} · {{ formatDate(ti['publishedAt']) }}
+                                    {{ ti.formatSize }} · {{ ti.publishedAt }}
                                   </span>
                                   <div class="torrent-row-actions">
                                     <el-tooltip content="复制磁力链接" placement="top">
-                                      <el-button size="small" :icon="DocumentCopy" bg text @click="copy(ti['magnet'])"/>
+                                      <el-button size="small" :icon="DocumentCopy" bg text @click="copy(ti.magnet)"/>
+                                    </el-tooltip>
+                                    <el-tooltip v-if="ti.torrent" content="下载种子" placement="top">
+                                      <el-button size="small" :icon="DownloadIcon" bg text @click="open(ti.torrent)"/>
                                     </el-tooltip>
                                   </div>
                                 </div>
@@ -149,128 +184,215 @@
 </template>
 
 <script setup>
-import {ref} from "vue";
-import {ElMessage, ElText} from "element-plus";
-import {DocumentCopy} from "@element-plus/icons-vue";
+import {computed, ref} from "vue";
+import {ElMessage} from "element-plus";
+import {DocumentCopy, Download as DownloadIcon} from "@element-plus/icons-vue";
+import {proxyImage} from "@/js/global.js";
+import {fromNow} from "@/js/format.js";
 import * as http from "@/js/http.js";
 import BatchAdditionView from './BatchAdditionView.vue'
-import {formatDate, fromNow} from "@/js/format.js";
-import {proxyImage} from "@/js/global.js";
+
+// 三个数据源的界面能力配置，统一驱动单个组件
+const SOURCE_META = {
+  mikan: {
+    code: 'mikan',
+    title: 'Mikan',
+    rssType: 'mikan',
+    searchable: true,
+    minSearchLength: 2,
+    alwaysShowBatch: false
+  },
+  anibt: {
+    code: 'anibt',
+    title: 'AniBT',
+    rssType: 'ani-bt',
+    searchable: true,
+    minSearchLength: 0,
+    alwaysShowBatch: true
+  },
+  ag: {
+    code: 'ag',
+    title: 'AnimeGarden',
+    rssType: 'anime-garden',
+    searchable: false,
+    minSearchLength: 0,
+    alwaysShowBatch: true
+  }
+}
 
 // 回填模式由编辑订阅和备用 RSS 场景显式启用，默认保持新增订阅流程。
 const props = defineProps({
   fillMode: {type: Boolean, default: false}
 })
 
-// 批量添加订阅
-let rssList = ref([]);
-let batchAdditionItems = ref([])
+const currentSource = ref('mikan')
+const sourceMeta = computed(() => SOURCE_META[currentSource.value] || SOURCE_META.mikan)
 
-let groupLoading = ref(false)
-let activeName = ref("")
-let dialogVisible = ref(false)
-let loading = ref(false)
-let data = ref({
-  'seasons': [],
-  'items': []
+// 批量添加订阅
+const rssList = ref([])
+const batchAdditionItems = ref([])
+
+const groupLoading = ref(false)
+const activeName = ref('')
+const dialogVisible = ref(false)
+const loading = ref(false)
+const searchLoading = ref(false)
+const data = ref({
+  seasons: [],
+  weeks: []
 })
 
-let season = ref('')
+const text = ref('')
+const seasonSelect = ref('')
+const selectName = ref('')
+const groups = ref({})
 
-let show = (bgmUrl = '') => {
-  dialogVisible.value = true
-  data.value = {
-    'seasons': [],
-    'items': []
+const normalizeSource = (source) => {
+  const key = String(source || 'mikan').trim().toLowerCase()
+  if (key === 'ani-bt' || key === 'ani_bt' || key === 'anibt') return 'anibt'
+  if (key === 'anime-garden' || key === 'anime_garden' || key === 'animegarden' || key === 'ag') return 'ag'
+  return 'mikan'
+}
+
+const extractMikanSearchText = (ani) => {
+  if (!ani || typeof ani !== 'object') {
+    return ''
   }
+  if (ani.url) {
+    try {
+      const mikanId = new URL(ani.url).searchParams.get('bangumiId')
+      if (mikanId) {
+        return `id: ${mikanId}`
+      }
+    } catch {
+      // 忽略非法 URL
+    }
+  }
+  let title = ani.mikanTitle ? ani.mikanTitle : (ani.title || '')
+  title = title.replace(/ ?\((19|20)\d{2}\)/g, '').trim()
+  title = title.replace(/ ?\[tmdbid=(\d+)]/g, '').trim()
+  return title.length > 2 ? title : ''
+}
+
+const show = (source = 'mikan', payload = '') => {
+  currentSource.value = normalizeSource(source)
+  dialogVisible.value = true
+  seasonSelect.value = ''
+  text.value = ''
+  selectName.value = ''
+  groups.value = {}
+  data.value = {seasons: [], weeks: []}
   rssList.value = []
   batchMatchMap.value = {}
-  search(bgmUrl)
-}
 
-let title = ref('')
-let searchLoading = ref(false)
-
-let search = async (bgmUrl = '') => {
-  loading.value = true
-  searchLoading.value = true
-  return http.aniBT(season.value, bgmUrl, title.value)
-      .then(res => {
-        let {requestedSeason, availableSeasons, byWeekday} = res.data;
-
-        season.value = requestedSeason
-        data.value.seasons = availableSeasons
-        data.value.items = byWeekday
-        if (byWeekday.length) {
-          activeName.value = byWeekday[0].weekdayLabel
-        }
-      })
-      .finally(() => {
-        loading.value = false
-        searchLoading.value = false
-      });
-}
-
-let change = (v) => {
-  let body = data.value.seasons.filter(item => item === v)
-  if (body.length) {
-    search()
+  let bgmUrl = ''
+  if (currentSource.value === 'mikan') {
+    text.value = extractMikanSearchText(payload)
+  } else if (typeof payload === 'string') {
+    bgmUrl = payload
+  } else if (payload?.bgmUrl) {
+    bgmUrl = payload.bgmUrl
   }
+
+  fetchList({text: text.value, bgmUrl})
 }
 
-let selectName = ref('')
-let groups = ref({})
-
-let collapseChange = (v) => {
-  if (!v) {
+const search = () => {
+  if (sourceMeta.value.minSearchLength > 0 && text.value.length > 0 && text.value.length < sourceMeta.value.minSearchLength) {
+    ElMessage.error('搜索最少需要两个字符')
     return
   }
-  selectName.value = v
-  if (groups.value[v]) {
-    return;
-  }
+  searchLoading.value = true
+  fetchList({text: text.value, season: seasonSelect.value}).finally(() => {
+    searchLoading.value = false
+  })
+}
+
+const fetchList = async ({text: keyword = '', season = '', bgmUrl = ''} = {}) => {
+  loading.value = true
+  return http.rssSourceList({
+    source: currentSource.value,
+    text: keyword,
+    season,
+    bgmUrl
+  }).then(res => {
+    const {seasons = [], weeks = [], totalItem = 0, currentSeason = ''} = res.data || {}
+    if (totalItem < 1 || weeks.length < 1) {
+      ElMessage.warning('搜索结果为空')
+    }
+    if (seasons.length) {
+      data.value.seasons = seasons
+    }
+    data.value.weeks = weeks
+    if (weeks.length) {
+      activeName.value = weeks[0].weekLabel
+    }
+    if (currentSeason) {
+      seasonSelect.value = currentSeason
+    } else if (!seasonSelect.value && data.value.seasons.length) {
+      const selected = data.value.seasons.find(item => item.selected)
+      if (selected) {
+        seasonSelect.value = selected.value
+      }
+    }
+  }).finally(() => {
+    loading.value = false
+  })
+}
+
+const changeSeason = (value) => {
+  if (!value) return
+  fetchList({season: value})
+}
+
+const collapseChange = (id) => {
+  if (!id) return
+  selectName.value = id
+  if (groups.value[id]) return
   groupLoading.value = true
-  http.aniBTGroup(v)
+  http.rssSourceGroups(currentSource.value, id)
       .then(res => {
-        groups.value[v] = res.data
+        groups.value[id] = res.data || []
       })
       .finally(() => {
         groupLoading.value = false
       })
 }
 
+const groupUpdateText = (group) => {
+  if (group.updateDay) return group.updateDay
+  if (group.lastUpdatedAt) return fromNow(group.lastUpdatedAt, 'MM/DD/YYYY')
+  return ''
+}
 
-let matchDialogVisible = ref(false)
-
-let addAni = ref({
-  'bgmUrl': '',
-  'url': '',
-  'match': '',
-  'group': ''
+const matchDialogVisible = ref(false)
+const addAni = ref({
+  bgmUrl: '',
+  url: '',
+  subgroup: '',
+  match: ''
 })
 
-let regexList = ref([])
-let batchMatchGroup = ref(null)
-let batchMatchMap = ref({})
-let selectedMatchGroup = ref(null)
+const regexList = ref([])
+const batchMatchGroup = ref(null)
+const batchMatchMap = ref({})
+const selectedMatchGroup = ref(null)
 
-let callback = v => {
-  let {bgmId, rss, name} = v
-  regexList.value = JSON.parse(JSON.stringify(v.groupRegex.regexList))
-
-  addAni.value.bgmUrl = `https://bgm.tv/subject/${bgmId}`
-  addAni.value.url = rss
-  addAni.value.subgroup = name
+const callback = (group) => {
+  regexList.value = JSON.parse(JSON.stringify(group.groupRegex?.regexList || []))
+  addAni.value.url = group.rss
+  addAni.value.bgmUrl = group.bgmUrl || ''
+  addAni.value.subgroup = group.name
   addAni.value.match = '[]'
 
   regexList.value.push([])
-  selectedMatchGroup.value = v
+  selectedMatchGroup.value = group
   batchMatchGroup.value = null
   matchDialogVisible.value = true
 }
 
 // 批量勾选字幕组时先选择匹配规则，规则确认后随该字幕组一起提交。
-let batchGroupChange = (checked, group) => {
+const batchGroupChange = (checked, group) => {
   if (!checked) {
     delete batchMatchMap.value[group.rss]
     return
@@ -279,7 +401,7 @@ let batchGroupChange = (checked, group) => {
   batchMatchGroup.value = group
 }
 
-let confirmMatch = () => {
+const confirmMatch = () => {
   if (batchMatchGroup.value) {
     batchMatchMap.value[batchMatchGroup.value.rss] = JSON.parse(addAni.value.match)
   } else if (props.fillMode) {
@@ -297,7 +419,7 @@ let confirmMatch = () => {
   matchDialogVisible.value = false
 }
 
-let cancelBatchMatch = () => {
+const cancelBatchMatch = () => {
   if (!batchMatchGroup.value) return
   const value = JSON.stringify(batchMatchGroup.value)
   rssList.value = rssList.value.filter(item => item !== value)
@@ -305,23 +427,16 @@ let cancelBatchMatch = () => {
   batchMatchGroup.value = null
 }
 
-let showTag = () => {
-  return window.innerWidth > 900;
-}
-
-let open = url => {
-  window.open(url);
-}
+const showTag = () => window.innerWidth > 900
+const open = (url) => window.open(url)
 
 defineExpose({show})
+const emit = defineEmits(['callback'])
 
-let emit = defineEmits(['callback'])
+const batchAdditionDialogVisible = ref(false)
+const batchAdditionRef = ref()
 
-let batchAdditionNum = ref(0)
-let batchAdditionDialogVisible = ref(false)
-let batchAdditionRef = ref()
-
-let batchAddition = async () => {
+const batchAddition = async () => {
   batchAdditionItems.value = rssList.value.map(value => {
     const source = JSON.parse(value)
     source.match = batchMatchMap.value[source.rss] || []
@@ -330,20 +445,20 @@ let batchAddition = async () => {
   batchAdditionDialogVisible.value = true
   await batchAdditionRef.value?.open(batchAdditionItems.value)
 }
-let batchDone = () => {
+
+const batchDone = () => {
   window.$reLoadList?.()
 }
 
-let copy = (v) => {
-  const input = document.createElement('input');
-  input.value = v;
-  document.body.appendChild(input);
-  input.select();
-  document.execCommand('copy');
-  document.body.removeChild(input);
+const copy = (v) => {
+  const input = document.createElement('input')
+  input.value = v
+  document.body.appendChild(input)
+  input.select()
+  document.execCommand('copy')
+  document.body.removeChild(input)
   ElMessage.success('已复制')
 }
-
 </script>
 
 <style scoped>
@@ -424,6 +539,18 @@ let copy = (v) => {
 
 .search-header :deep(.el-button + .el-button) {
   margin-left: 0;
+}
+
+.ag-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ag-toolbar-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .season-select {
@@ -687,6 +814,10 @@ let copy = (v) => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.torrent-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 
 .match-content {

@@ -2,20 +2,20 @@ package ani.rss.mcp;
 
 import ani.rss.commons.GsonStatic;
 import ani.rss.controller.AniController;
-import ani.rss.entity.*;
-import ani.rss.entity.dto.AniBTQueryDTO;
+import ani.rss.entity.Ani;
+import ani.rss.entity.Item;
+import ani.rss.entity.dto.RssSourceGroupQueryDTO;
+import ani.rss.entity.dto.RssSourceQueryDTO;
 import ani.rss.entity.dto.RssToAniDTO;
+import ani.rss.entity.source.RssSourceCatalog;
+import ani.rss.entity.source.RssSourceGroup;
 import ani.rss.exception.ResultException;
 import ani.rss.mcp.dto.DeleteSubscriptionDTO;
 import ani.rss.mcp.dto.ListSubscriptionDTO;
-import ani.rss.mcp.dto.SearchMikanDTO;
 import ani.rss.mcp.vo.SubscriptionItemsPreviewVO;
-import ani.rss.service.AniBTService;
-import ani.rss.service.AnimeGardenService;
-import ani.rss.service.MikanService;
+import ani.rss.service.RssSourceService;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.ItemsUtil;
-import cn.hutool.core.util.ObjectUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -34,13 +34,7 @@ public class AniMcpTools {
     private AniController aniController;
 
     @Resource
-    private MikanService mikanService;
-
-    @Resource
-    private AniBTService aniBTService;
-
-    @Resource
-    private AnimeGardenService animeGardenService;
+    private RssSourceService rssSourceService;
 
     @McpTool(
             name = "list_subscriptions",
@@ -61,100 +55,39 @@ public class AniMcpTools {
     }
 
     @McpTool(
-            name = "search_mikan",
-            description = "按关键词搜索 Mikan 番剧，可传入季度条件",
+            name = "search_rss_source",
+            description = "统一查询指定 RSS 数据源（mikan / anibt / ag）的番剧列表，支持关键词搜索、季度筛选与 BGM 链接定位",
             annotations = @McpTool.McpAnnotations(
-                    title = "搜索 Mikan",
+                    title = "搜索 RSS 数据源番剧",
                     readOnlyHint = true,
                     destructiveHint = false,
                     idempotentHint = true
             )
     )
-    public Mikan searchMikan(@McpToolParam SearchMikanDTO dto) {
-        String text = dto.getText();
-        Mikan.Season season = dto.getSeason();
-        text = ObjectUtil.defaultIfNull(text, "");
-        season = ObjectUtil.defaultIfNull(season, new Mikan.Season());
-        return mikanService.list(text, season);
+    public RssSourceCatalog searchRssSource(@McpToolParam RssSourceQueryDTO dto) {
+        try {
+            return rssSourceService.list(dto);
+        } catch (Exception e) {
+            throw mcpException("查询 RSS 数据源番剧列表失败", e);
+        }
     }
 
     @McpTool(
-            name = "search_anibt",
-            description = "搜索 AniBT 番剧",
+            name = "get_rss_source_groups",
+            description = "根据数据源（mikan / anibt / ag）与番剧查询凭证 id 获取字幕组列表与 RSS 订阅地址",
             annotations = @McpTool.McpAnnotations(
-                    title = "搜索 AniBT",
+                    title = "获取 RSS 数据源字幕组",
                     readOnlyHint = true,
                     destructiveHint = false,
                     idempotentHint = true
             )
     )
-    public AniBT searchAniBT() {
-        return aniBTService.list(new AniBTQueryDTO());
-    }
-
-    @McpTool(
-            name = "search_anime_garden",
-            description = "搜索 AnimeGarden 番剧列表",
-            annotations = @McpTool.McpAnnotations(
-                    title = "搜索 AnimeGarden",
-                    readOnlyHint = true,
-                    destructiveHint = false,
-                    idempotentHint = true
-            )
-    )
-    public List<AnimeGarden.Week> searchAnimeGarden() {
-        return animeGardenService.list("");
-    }
-
-    @McpTool(
-            name = "get_mikan_groups",
-            description = "根据 Mikan 番剧页面 URL 获取字幕组 RSS",
-            annotations = @McpTool.McpAnnotations(
-                    title = "获取 Mikan 字幕组",
-                    readOnlyHint = true,
-                    destructiveHint = false,
-                    idempotentHint = true
-            )
-    )
-    public List<Mikan.Group> getMikanGroups(
-            @McpToolParam(description = "蜜柑（Mikan）番剧页面 URL")
-            String url
-    ) {
-        return mikanService.getGroups(url);
-    }
-
-    @McpTool(
-            name = "get_anibt_groups",
-            description = "根据 AniBT BGM ID 获取字幕组 RSS",
-            annotations = @McpTool.McpAnnotations(
-                    title = "获取 AniBT 字幕组",
-                    readOnlyHint = true,
-                    destructiveHint = false,
-                    idempotentHint = true
-            )
-    )
-    public List<AniBT.Group> getAniBTGroups(
-            @McpToolParam(description = "BGM 番剧 ID")
-            String bgmId
-    ) {
-        return aniBTService.getGroups(bgmId);
-    }
-
-    @McpTool(
-            name = "get_anime_garden_groups",
-            description = "根据 AnimeGarden BGM ID 获取字幕组 RSS",
-            annotations = @McpTool.McpAnnotations(
-                    title = "获取 AnimeGarden 字幕组",
-                    readOnlyHint = true,
-                    destructiveHint = false,
-                    idempotentHint = true
-            )
-    )
-    public List<AnimeGarden.Group> getAnimeGardenGroups(
-            @McpToolParam(description = "BGM 番剧 ID")
-            String bgmId
-    ) {
-        return animeGardenService.group(bgmId);
+    public List<RssSourceGroup> getRssSourceGroups(@McpToolParam RssSourceGroupQueryDTO dto) {
+        try {
+            return rssSourceService.getGroups(dto);
+        } catch (Exception e) {
+            throw mcpException("获取 RSS 数据源字幕组失败", e);
+        }
     }
 
     /**

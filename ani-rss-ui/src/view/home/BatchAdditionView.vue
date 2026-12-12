@@ -42,19 +42,21 @@ const visible = computed({get: () => props.modelValue, set: value => emit('updat
 
 const makeAni = item => {
   const source = typeof item.source === 'string' ? JSON.parse(item.source) : item.source
-  const ani = {...aniData, url: source.rss, type: props.type, season: 1, offset: 0, match: []}
-  if (props.type === 'anime-garden') {
-    ani.bgmUrl = `https://bgm.tv/subject/${source.bgmId}`
-    ani.subgroup = source.name
-  } else {
-    ani.bgmUrl = source.bgmUrl || `https://bgm.tv/subject/${source.bgmId}`
-    ani.subgroup = source.label || source.name
+  const ani = {
+    ...aniData,
+    url: source.rss,
+    type: props.type,
+    season: 1,
+    offset: 0,
+    match: [],
+    bgmUrl: source.bgmUrl || (source.bgmId ? `https://bgm.tv/subject/${source.bgmId}` : ''),
+    subgroup: source.name
   }
   // 将同番剧的后续字幕组作为 DTO 的备用 RSS 一并提交给解析接口。
   if (item.sources.length > 1) {
     ani.standbyRssList = item.sources.slice(1).map(value => {
       const standby = typeof value === 'string' ? JSON.parse(value) : value
-      return {label: standby.label || standby.name, url: standby.rss, offset: 0}
+      return {label: standby.name, url: standby.rss, offset: 0}
     })
   }
   return ani
@@ -64,8 +66,7 @@ const makeAni = item => {
 const appendMatchRules = (ani, item) => {
   ani.match = item.sources.flatMap(value => {
     const group = typeof value === 'string' ? JSON.parse(value) : value
-    const subgroup = group.label || group.name
-    return (group.match || []).map(rule => `{{${subgroup}}}:${rule}`)
+    return (group.match || []).map(rule => `{{${group.name}}}:${rule}`)
   })
   return ani
 }
@@ -96,7 +97,7 @@ const open = async (items = props.items) => {
   const grouped = new Map()
   items.forEach(value => {
     const source = typeof value === 'string' ? JSON.parse(value) : value
-    const key = props.type === 'mikan' ? new URL(source.rss).searchParams.get('bangumiId') : source.bgmId
+    const key = source.animeKey || source.bgmId || source.rss
     if (!grouped.has(key)) grouped.set(key, [])
     grouped.get(key).push(value)
   })

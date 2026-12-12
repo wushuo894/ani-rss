@@ -1,8 +1,6 @@
 <template>
   <PreviewView ref="previewRef" :ani="props.ani"/>
-  <AniBTView ref="aniBTRef" fill-mode @callback="mikanCallback"/>
-  <MikanView ref="mikanRef" fill-mode @callback="mikanCallback"/>
-  <AnimeGardenView ref="animeGardenRef" fill-mode @callback="mikanCallback"/>
+  <RssSourceView ref="rssSourceRef" fill-mode @callback="mikanCallback"/>
   <TmdbGroupView ref="tmdbGroupRef" :ani="props.ani"/>
   <el-dialog
       v-model="tmdbSearchVisible"
@@ -135,7 +133,7 @@
                 <span class="ani-section-title">订阅源与集数</span>
                 <div class="rss-source-btns">
                   <el-tooltip content="从 Mikan 选择" placement="top">
-                    <el-button size="small" bg text @click="mikanRef?.show(props.ani)">
+                    <el-button size="small" bg text @click="rssSourceRef?.show('mikan', props.ani)">
                       <template #icon>
                         <img src="@/icon/icon-Mikan.png" alt="mikan" class="icon"/>
                       </template>
@@ -414,21 +412,17 @@ import PreviewView from "./PreviewView.vue";
 import {computed, onMounted, ref} from "vue";
 import {ElMessage, ElMessageBox, ElText} from "element-plus";
 import StandbyRssView from "./StandbyRssView.vue";
-import MikanView from "./MikanView.vue";
+import RssSourceView from "./RssSourceView.vue";
 import TmdbGroupView from "./TmdbGroupView.vue";
 import CustomTagsView from "@/view/config/CustomTagsView.vue";
 import {Refresh, RefreshRight} from "@element-plus/icons-vue";
 import * as http from "@/js/http.js";
 import {getBgmTitle} from "@/js/http.js";
-import AniBTView from "@/view/home/AniBTView.vue";
-import AnimeGardenView from "@/view/home/AnimeGardenView.vue";
 import DisableView from "@/view/custom/DisableView.vue";
 
 const activeName = ref('base')
 
-const aniBTRef = ref()
-const mikanRef = ref()
-const animeGardenRef = ref()
+const rssSourceRef = ref()
 const tmdbGroupRef = ref()
 const standbyRssRef = ref()
 
@@ -565,13 +559,11 @@ const scrape = (force) => {
 }
 
 const animeGardenShow = () => {
-  const bgmUrl = props.ani.bgmUrl;
-  animeGardenRef.value?.show(bgmUrl)
+  rssSourceRef.value?.show('ag', props.ani.bgmUrl)
 }
 
 const aniBTShow = () => {
-  const bgmUrl = props.ani.bgmUrl;
-  aniBTRef.value?.show(bgmUrl)
+  rssSourceRef.value?.show('anibt', props.ani.bgmUrl)
 }
 
 const openUrl = (url) => window.open(url, '_blank', 'noopener,noreferrer')

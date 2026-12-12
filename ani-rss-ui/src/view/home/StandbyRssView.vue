@@ -1,7 +1,5 @@
 <template>
-  <AniBTView ref="aniBTRef" fill-mode @callback="mikanCallback"/>
-  <MikanView ref="mikanRef" fill-mode @callback="mikanCallback"/>
-  <AnimeGardenView ref="animeGardenRef" fill-mode @callback="mikanCallback"/>
+  <RssSourceView ref="rssSourceRef" fill-mode @callback="mikanCallback"/>
   <div class="standby-rss-view">
     <el-alert v-if="!config.standbyRss" :closable="false"
               show-icon
@@ -17,7 +15,7 @@
           手动添加
         </el-button>
         <div class="source-pills">
-          <button type="button" class="source-pill" @click="mikanRef?.show(props.ani)">
+          <button type="button" class="source-pill" @click="rssSourceRef?.show('mikan', props.ani)">
             <img src="@/icon/icon-Mikan.png" alt="Mikan" class="source-icon"/>
             <span>Mikan</span>
           </button>
@@ -155,16 +153,12 @@
 
 <script setup>
 import {computed, onMounted, ref} from "vue";
-import MikanView from "./MikanView.vue";
-import AniBTView from "@/view/home/AniBTView.vue";
-import AnimeGardenView from "@/view/home/AnimeGardenView.vue";
+import RssSourceView from "./RssSourceView.vue";
 import * as http from "@/js/http.js";
 
 const props = defineProps(['ani'])
 const editIndex = ref(-1)
-const aniBTRef = ref()
-const mikanRef = ref()
-const animeGardenRef = ref()
+const rssSourceRef = ref()
 const config = ref({
   standbyRss: true
 })
@@ -236,13 +230,11 @@ let mikanCallback = v => {
 }
 
 let animeGardenShow = () => {
-  let bgmUrl = props.ani.bgmUrl;
-  animeGardenRef.value?.show(bgmUrl)
+  rssSourceRef.value?.show('ag', props.ani.bgmUrl)
 }
 
 let aniBTShow = () => {
-  let bgmUrl = props.ani.bgmUrl;
-  aniBTRef.value?.show(bgmUrl)
+  rssSourceRef.value?.show('anibt', props.ani.bgmUrl)
 }
 
 defineExpose({normalize})

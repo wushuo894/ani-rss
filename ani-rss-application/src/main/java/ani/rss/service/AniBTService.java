@@ -4,10 +4,16 @@ import ani.rss.commons.FileUtils;
 import ani.rss.commons.GroupRegexUtils;
 import ani.rss.commons.GsonStatic;
 import ani.rss.comparator.WeekComparator;
+import ani.rss.config.AniRssProperties;
 import ani.rss.entity.Ani;
 import ani.rss.entity.AniBT;
 import ani.rss.entity.GroupRegex;
-import ani.rss.entity.dto.AniBTQueryDTO;
+import ani.rss.entity.dto.RssSourceGroupQueryDTO;
+import ani.rss.entity.dto.RssSourceQueryDTO;
+import ani.rss.entity.source.RssSourceCatalog;
+import ani.rss.entity.source.RssSourceConverter;
+import ani.rss.entity.source.RssSourceGroup;
+import ani.rss.enums.RssSourceTypeEnum;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.BgmUtil;
@@ -21,11 +27,29 @@ import java.util.Comparator;
 import java.util.List;
 
 @Service
-public class AniBTService {
-    private static final String HOST = "https://anibt.net";
+public class AniBTService implements RssSourceProvider {
 
-    public AniBT list(AniBTQueryDTO dto) {
-        String title = dto.getTitle();
+    private String getHost() {
+        return AniRssProperties.current().getSources().getAnibt().normalizedHost();
+    }
+
+    @Override
+    public RssSourceTypeEnum type() {
+        return RssSourceTypeEnum.ANIBT;
+    }
+
+    @Override
+    public RssSourceCatalog listCatalog(RssSourceQueryDTO query) {
+        return RssSourceConverter.fromAniBT(list(query));
+    }
+
+    @Override
+    public List<RssSourceGroup> listGroups(RssSourceGroupQueryDTO query) {
+        return RssSourceConverter.fromAniBTGroups(getGroups(query.getId()));
+    }
+
+    public AniBT list(RssSourceQueryDTO dto) {
+        String title = StrUtil.blankToDefault(dto.getText(), "");
 
         List<String> bgmIdList = AniUtil.ANI_LIST
                 .stream()
@@ -35,8 +59,8 @@ public class AniBTService {
                 .distinct()
                 .toList();
 
-        String bgmUrl = dto.getBgmUrl();
-        String season = dto.getSeason();
+        String bgmUrl = StrUtil.blankToDefault(dto.getBgmUrl(), "");
+        String season = StrUtil.blankToDefault(dto.getSeason(), "");
 
         String bgmId = "";
         if (StrUtil.isNotBlank(bgmUrl)) {
@@ -48,7 +72,7 @@ public class AniBTService {
             bgmId = "";
         }
 
-        AniBT aniBT = HttpReq.get(HOST + "/api/seasons/anime")
+        AniBT aniBT = HttpReq.get(getHost() + "/api/seasons/anime")
                 .form("season", season)
                 .form("bgmId", bgmId)
                 .form("query", title)
@@ -92,7 +116,8 @@ public class AniBTService {
     }
 
     public List<AniBT.Group> getGroups(String bgmId) {
-        return HttpReq.get(HOST + "/api/anime/groups")
+        String host = getHost();
+        return HttpReq.get(host + "/api/anime/groups")
                 .form("bgmId", bgmId)
                 .thenFunction(res -> {
                     HttpReq.assertStatus(res);
@@ -102,8 +127,7 @@ public class AniBTService {
                     List<AniBT.Group> groupList = GsonStatic.fromJsonList(groups, AniBT.Group.class);
                     for (AniBT.Group group : groupList) {
                         String slug = group.getSlug();
-                        String rss = "https://anibt.net/rss/anime.xml?bgmId={}&groupSlug={}";
-                        rss = StrUtil.format(rss, bgmId, slug);
+                        String rss = StrUtil.format("{}/rss/anime.xml?bgmId={}&groupSlug={}", host, bgmId, slug);
                         group.setRss(rss);
 
                         List<AniBT.Item> items = group.getItems();

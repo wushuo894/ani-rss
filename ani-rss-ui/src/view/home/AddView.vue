@@ -1,9 +1,7 @@
 <template>
   <BatchAdditionView ref="batchAdditionRef" v-model="batchAdditionDialogVisible" :items="[]" type="other"
                      @done="batchDone"/>
-  <AnimeGardenView ref="animeGardenRef"/>
-  <AniBTView ref="aniBTRef"/>
-  <MikanView ref="mikanRef"/>
+  <RssSourceView ref="rssSourceRef"/>
   <BgmView ref="bgmRef" @callback="bgmCallback"/>
   <el-dialog
       v-model="dialogVisible"
@@ -143,20 +141,16 @@
 import {computed, ref} from "vue";
 import {ElMessage} from "element-plus";
 import {ArrowRight, Link} from "@element-plus/icons-vue";
-import MikanView from "./MikanView.vue";
+import RssSourceView from "./RssSourceView.vue";
 import BgmView from "./BgmView.vue";
 import BatchAdditionView from './BatchAdditionView.vue'
 import {aniData} from "@/js/ani.js";
-import AniBTView from "@/view/home/AniBTView.vue";
 import {useLocalStorage} from "@vueuse/core";
-import AnimeGardenView from "@/view/home/AnimeGardenView.vue";
 import mikanIcon from "@/icon/icon-Mikan.png";
 import aniBTIcon from "@/icon/icon-AniBT.png";
 import animeGardenIcon from "@/icon/icon-AnimeGarden.png";
 
-const aniBTRef = ref()
-const mikanRef = ref()
-const animeGardenRef = ref()
+const rssSourceRef = ref()
 const bgmRef = ref()
 const batchAdditionRef = ref()
 const batchAdditionDialogVisible = ref(false)
@@ -167,21 +161,21 @@ const rssSources = [
     label: 'Mikan',
     icon: mikanIcon,
     placeholder: 'https://mikanani.me/RSS/Bangumi?bangumiId=xxx&subgroupid=xxx',
-    open: () => mikanRef.value?.show()
+    open: () => rssSourceRef.value?.show('mikan')
   },
   {
     name: 'ani-bt',
     label: 'AniBT',
     icon: aniBTIcon,
     placeholder: 'https://anibt.net/rss/anime.xml?bgmId=xxx&groupSlug=xxx',
-    open: () => aniBTRef.value?.show()
+    open: () => rssSourceRef.value?.show('anibt')
   },
   {
     name: 'anime-garden',
     label: 'AnimeGarden',
     icon: animeGardenIcon,
     placeholder: 'https://api.animes.garden/feed.xml?subject=xxx&fansub=xxx',
-    open: () => animeGardenRef.value?.show()
+    open: () => rssSourceRef.value?.show('ag')
   }
 ]
 
