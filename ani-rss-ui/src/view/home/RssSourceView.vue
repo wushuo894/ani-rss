@@ -97,7 +97,7 @@
                 <el-skeleton-item v-for="idx in 7" :key="idx" variant="rect" class="sk-week-tab"/>
               </div>
               <div class="catalog-skeleton-list">
-                <div v-for="idx in 7" :key="idx" class="catalog-skeleton-row">
+                <div v-for="idx in 5" :key="idx" class="catalog-skeleton-row">
                   <el-skeleton-item variant="image" class="sk-cover"/>
                   <el-skeleton-item variant="text" class="sk-anime-title"/>
                   <div class="sk-anime-badges">
@@ -510,7 +510,7 @@ const copy = (v) => {
 
 <style scoped>
 .el-collapse {
-  --el-collapse-header-height: 62px;
+  --el-collapse-header-height: 52px;
 }
 
 .match-radio-list {
@@ -677,18 +677,18 @@ const copy = (v) => {
 .catalog-skeleton-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 62px;
-  padding: 0 12px;
+  gap: 14px;
+  height: 92px;
+  padding: 8px 14px;
   border-radius: 11px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
 }
 
 .sk-cover {
-  width: 44px;
-  height: 44px;
-  border-radius: 9px;
+  width: 56px;
+  height: 76px;
+  border-radius: 8px;
   flex-shrink: 0;
 }
 
@@ -765,9 +765,10 @@ const copy = (v) => {
 }
 
 .source-anime-row :deep(> .el-collapse-item__header) {
-  padding: 0 12px;
-  margin-bottom: 6px;
-  border-radius: 11px;
+  height: 92px;
+  padding: 8px 14px;
+  margin-bottom: 8px;
+  border-radius: 12px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
   transition: border-color 0.16s ease, background-color 0.16s ease;
@@ -788,23 +789,25 @@ const copy = (v) => {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding-right: 10px;
 }
 
 .cover {
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid var(--app-border);
   cursor: pointer;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 76px;
   object-fit: cover;
   flex-shrink: 0;
-  transition: transform 0.18s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .cover:hover {
-  transform: scale(1.06);
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
 }
 
 .title-text {
@@ -813,7 +816,7 @@ const copy = (v) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--el-text-color-primary);
   text-align: left;
