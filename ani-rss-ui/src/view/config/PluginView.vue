@@ -299,7 +299,8 @@ const handleUpdateAll = () => {
 
 const typeLabelMap = {
   download: '下载器',
-  webui: 'WebUI'
+  webui: 'WebUI',
+  notification: '通知'
 }
 
 const typeLabel = type => {
@@ -620,6 +621,12 @@ onMounted(() => {
   color: #a78bfa;
   background: rgba(167, 139, 250, 0.14);
   border-color: rgba(167, 139, 250, 0.3);
+}
+
+.type-badge.is-notification {
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.3);
 }
 
 .status-badge.is-installed {

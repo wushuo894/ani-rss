@@ -9,6 +9,7 @@ import ani.rss.entity.PluginSource;
 import ani.rss.entity.UpdateInfo;
 import ani.rss.handle.JsonReader;
 import ani.rss.handle.JsonWriter;
+import ani.rss.notification.BaseNotification;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.ConfigUtil;
 import cn.hutool.core.collection.CollUtil;
@@ -46,6 +47,12 @@ public class PluginService {
 
     public static final String TYPE_DOWNLOAD = "download";
     public static final String TYPE_WEBUI = "webui";
+    public static final String TYPE_NOTIFICATION = "notification";
+
+    /**
+     * 已注册的通知插件元信息表（key = 通知实现类简单名）
+     */
+    private static final Map<String, PluginInfo> LOADED_NOTIFICATION_PLUGINS = new LinkedHashMap<>();
 
     private final AniRssProperties aniRssProperties;
     private final GithubService githubService;
@@ -90,23 +97,25 @@ public class PluginService {
     }
 
     /**
-     * 装载 plugins 目录下所有兼容当前版本的下载器插件 JAR 并注册为 Spring Bean
+     * 装载 plugins 目录下所有兼容当前版本的扩展插件 JAR（下载器与通知渠道）并注册为 Spring Bean
      */
-    public static void loadDownloadPlugins() {
-        List<LoadedPluginJar> downloadPlugins = listCompatiblePluginJars(true)
+    public static void loadPlugins() {
+        List<LoadedPluginJar> runtimePlugins = listCompatiblePluginJars(true)
                 .stream()
-                .filter(PluginService::isDownloadPlugin)
+                .filter(PluginService::isRuntimePlugin)
                 .toList();
-        if (CollUtil.isEmpty(downloadPlugins)) {
+        if (CollUtil.isEmpty(runtimePlugins)) {
             return;
         }
 
-        // 使用独立 JarClassLoader 加载外部下载器插件（兼容 JDK 25，避免强转 AppClassLoader）
+        // 使用独立 JarClassLoader 加载外部插件（兼容 JDK 25，避免强转 AppClassLoader）
         JarClassLoader classLoader = new JarClassLoader();
-        for (LoadedPluginJar plugin : downloadPlugins) {
+        Map<String, LoadedPluginJar> jarByPath = new LinkedHashMap<>();
+        for (LoadedPluginJar plugin : runtimePlugins) {
             classLoader.addJar(plugin.jarFile());
+            jarByPath.put(plugin.jarFile().toPath().toAbsolutePath().normalize().toString(), plugin);
             if (Objects.nonNull(plugin.info())) {
-                log.info("已装载下载器插件 {} v{} ({})",
+                log.info("已装载插件 {} v{} ({})",
                         displayName(plugin),
                         StrUtil.blankToDefault(plugin.info().getVersion(), "unknown"),
                         plugin.jarFile().getName());
@@ -115,19 +124,90 @@ public class PluginService {
             }
         }
 
-        ClassScanner scanner = new ClassScanner("ani.rss.download",
+        // 1. 扫描并注册下载器插件（BaseDownload）
+        ClassScanner downloadScanner = new ClassScanner("ani.rss.download",
                 clazz -> BaseDownload.class.isAssignableFrom(clazz)
                         && !clazz.isInterface()
                         && !Modifier.isAbstract(clazz.getModifiers())
                         && clazz.getClassLoader() == classLoader);
-        scanner.setClassLoader(classLoader);
-
-        for (Class<?> clazz : scanner.scan()) {
+        downloadScanner.setClassLoader(classLoader);
+        for (Class<?> clazz : downloadScanner.scan()) {
             Object bean = ReflectUtil.newInstance(clazz);
             SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
             SpringUtil.registerBean(clazz.getSimpleName(), bean);
             log.info("注册下载器插件 {}", clazz.getSimpleName());
         }
+
+        // 2. 扫描并注册通知插件（BaseNotification）
+        LOADED_NOTIFICATION_PLUGINS.clear();
+        ClassScanner notificationScanner = new ClassScanner("ani.rss.notification",
+                clazz -> BaseNotification.class.isAssignableFrom(clazz)
+                        && !clazz.isInterface()
+                        && !Modifier.isAbstract(clazz.getModifiers())
+                        && clazz.getClassLoader() == classLoader);
+        notificationScanner.setClassLoader(classLoader);
+        for (Class<?> clazz : notificationScanner.scan()) {
+            Object bean = ReflectUtil.newInstance(clazz);
+            SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
+            String beanName = clazz.getSimpleName();
+            SpringUtil.registerBean(beanName, bean);
+            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName);
+            LOADED_NOTIFICATION_PLUGINS.put(beanName, meta);
+            log.info("注册通知插件 {} ({})", meta.getName(), beanName);
+        }
+    }
+
+    /**
+     * 获取已加载的全部通知插件元信息（供前端下拉与动态表单渲染）
+     */
+    public static List<PluginInfo> listLoadedNotificationPlugins() {
+        return new ArrayList<>(LOADED_NOTIFICATION_PLUGINS.values());
+    }
+
+    /**
+     * 按名称获取已注册的通知插件 Bean
+     */
+    public static BaseNotification getNotificationPlugin(String pluginName) {
+        if (StrUtil.isBlank(pluginName)) {
+            return null;
+        }
+        return SpringUtil.getBeansOfType(BaseNotification.class)
+                .values()
+                .stream()
+                .filter(n -> n.getClass().getSimpleName().equals(pluginName))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static PluginInfo resolveClassPluginInfo(Class<?> clazz, Map<String, LoadedPluginJar> jarByPath, String beanName) {
+        PluginInfo sourceInfo = null;
+        try {
+            if (Objects.nonNull(clazz.getProtectionDomain())
+                    && Objects.nonNull(clazz.getProtectionDomain().getCodeSource())
+                    && Objects.nonNull(clazz.getProtectionDomain().getCodeSource().getLocation())) {
+                File jar = new File(clazz.getProtectionDomain().getCodeSource().getLocation().toURI());
+                LoadedPluginJar matched = jarByPath.get(jar.toPath().toAbsolutePath().normalize().toString());
+                if (Objects.nonNull(matched)) {
+                    sourceInfo = matched.info();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        PluginInfo meta = new PluginInfo();
+        if (Objects.nonNull(sourceInfo)) {
+            meta.setName(StrUtil.blankToDefault(sourceInfo.getName(), beanName))
+                    .setDescription(sourceInfo.getDescription())
+                    .setVersion(sourceInfo.getVersion())
+                    .setFilename(sourceInfo.getFilename())
+                    .setType(TYPE_NOTIFICATION)
+                    .setParams(sourceInfo.getParams());
+        } else {
+            meta.setName(beanName)
+                    .setType(TYPE_NOTIFICATION);
+        }
+        // id 固定设为实现类名，便于 NotificationConfig.pluginName 精准绑定
+        meta.setId(beanName);
+        return meta;
     }
 
     /**
@@ -206,14 +286,14 @@ public class PluginService {
     }
 
     /**
-     * 判断是否为需要进入 JarClassLoader 扫描的下载器插件（排除纯 webui 插件）
+     * 判断是否为需要进入 JarClassLoader 扫描的后端扩展插件（下载器 / 通知渠道，排除纯 webui 插件）
      */
-    private static boolean isDownloadPlugin(LoadedPluginJar plugin) {
+    private static boolean isRuntimePlugin(LoadedPluginJar plugin) {
         String type = Objects.nonNull(plugin.info()) ? StrUtil.trim(plugin.info().getType()) : "";
         if (StrUtil.isBlank(type)) {
             return true;
         }
-        return TYPE_DOWNLOAD.equalsIgnoreCase(type);
+        return TYPE_DOWNLOAD.equalsIgnoreCase(type) || TYPE_NOTIFICATION.equalsIgnoreCase(type);
     }
 
     private static String displayName(LoadedPluginJar plugin) {

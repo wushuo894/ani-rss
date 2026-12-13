@@ -15,5 +15,6 @@ public enum NotificationTypeEnum {
     FILE_MOVE,
     OPEN_LIST_UPLOAD,
     BARK,
-    ASTRBOT
+    ASTRBOT,
+    PLUGIN
 }

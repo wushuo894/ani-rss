@@ -35,7 +35,7 @@ public class Runner implements ApplicationRunner {
     @Override
     public void run(@NonNull ApplicationArguments args) {
         try {
-            PluginService.loadDownloadPlugins();
+            PluginService.loadPlugins();
             ConfigUtil.load();
             backupService.backup();
 

@@ -6,6 +6,7 @@ import ani.rss.entity.NotificationConfig;
 import ani.rss.enums.NotificationStatusEnum;
 import ani.rss.enums.NotificationTypeEnum;
 import ani.rss.notification.*;
+import ani.rss.service.PluginService;
 import cn.hutool.core.thread.ExecutorBuilder;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.ReflectUtil;
@@ -40,6 +41,24 @@ public class NotificationUtil {
                     Map.entry(NotificationTypeEnum.BARK, BarkNotification.class),
                     Map.entry(NotificationTypeEnum.ASTRBOT, AstrBotNotification.class)
             );
+
+    /**
+     * 解析通知实现实例（同时支持内置渠道与外部通知插件）
+     */
+    public static BaseNotification resolveNotification(NotificationConfig notificationConfig) {
+        if (Objects.isNull(notificationConfig) || Objects.isNull(notificationConfig.getNotificationType())) {
+            return null;
+        }
+        NotificationTypeEnum notificationType = notificationConfig.getNotificationType();
+        if (notificationType == NotificationTypeEnum.PLUGIN) {
+            return PluginService.getNotificationPlugin(notificationConfig.getPluginName());
+        }
+        Class<? extends BaseNotification> aClass = NOTIFICATION_MAP.get(notificationType);
+        if (Objects.isNull(aClass)) {
+            return null;
+        }
+        return ReflectUtil.newInstance(aClass);
+    }
 
     /**
      * 发送通知
@@ -87,18 +106,16 @@ public class NotificationUtil {
                 continue;
             }
 
-            if (!NOTIFICATION_MAP.containsKey(notificationType)) {
+            BaseNotification baseNotification = resolveNotification(notificationConfig);
+            if (Objects.isNull(baseNotification)) {
                 continue;
             }
-
-            Class<? extends BaseNotification> aClass = NOTIFICATION_MAP.get(notificationType);
-
-            BaseNotification baseNotification = ReflectUtil.newInstance(aClass);
+            String notificationClassName = baseNotification.getClass().getName();
             EXECUTOR_SERVICE.execute(() -> {
                 int currentRetry = 0;
                 do {
                     if (currentRetry > 0) {
-                        log.warn("通知失败 正在重试 第{}次 {}", currentRetry, aClass.getName());
+                        log.warn("通知失败 正在重试 第{}次 {}", currentRetry, notificationClassName);
                     }
                     try {
                         baseNotification.send(notificationConfig, ani, text, notificationStatusEnum);
