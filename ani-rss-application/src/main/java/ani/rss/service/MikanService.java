@@ -223,8 +223,10 @@ public class MikanService implements RssSourceProvider {
                         }
                         Elements lis = el.select("li");
                         for (Element li : lis) {
+                            // 列表为 460 缩略图，改用详情页海报尺寸
                             String img = getMikanHost() + li.selectFirst("span")
                                     .attr("data-src");
+                            img = StrUtil.subBefore(img, "?", false) + "?width=460&height=640&format=webp";
                             Elements aa = li.select("a");
                             if (aa.isEmpty()) {
                                 continue;
