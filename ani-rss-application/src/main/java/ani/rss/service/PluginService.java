@@ -547,7 +547,7 @@ public class PluginService {
      */
     private PluginSource fetchRemoteSource(boolean refresh) {
         File configDir = ConfigUtil.getConfigDir();
-        File cacheFile = new File(configDir, "plugins-source.json");
+        File cacheFile = new File(configDir, "plugins.json");
 
         if (cacheFile.exists()) {
             if (cacheFile.lastModified() < DateUtil.offsetDay(new Date(), -1).getTime()) {

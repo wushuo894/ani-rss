@@ -28,7 +28,7 @@
           </span>
           <div class="backup-card-copy">
             <div class="backup-card-title">导出设置</div>
-            <div class="backup-card-desc">打包下载当前设置、订阅与下载记录 (.zip)</div>
+            <div class="backup-card-desc">打包下载当前设置、订阅、下载记录与插件 (.zip)</div>
           </div>
         </button>
 
@@ -59,7 +59,7 @@ let uploadRef = ref()
 let importBackup = () => {
   ElMessageBox.confirm(
       `<strong style="color: var(--el-color-danger);">
-        将会覆盖掉现有的设置、订阅、下载记录, 是否执意继续?
+        将会覆盖掉现有的设置、订阅、下载记录与插件, 是否执意继续?
        </strong>`,
       '警告',
       {

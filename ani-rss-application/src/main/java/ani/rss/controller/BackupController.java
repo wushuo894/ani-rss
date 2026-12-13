@@ -6,6 +6,7 @@ import ani.rss.entity.Global;
 import ani.rss.entity.web.Header;
 import ani.rss.entity.web.Result;
 import ani.rss.service.BackupService;
+import ani.rss.service.PluginService;
 import ani.rss.service.TaskService;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.ConfigUtil;
@@ -69,9 +70,11 @@ public class BackupController extends BaseController {
         Assert.isTrue("zip".equals(extName), "导入格式异常");
 
         File configDir = ConfigUtil.getConfigDir();
+        File pluginsDir = PluginService.getPluginsDir();
 
-        // 删除旧的种子记录
+        // 删除旧的种子记录与插件目录，确保还原结果与备份包一致
         FileUtil.del(configDir + "/torrents");
+        FileUtil.del(pluginsDir);
 
         @Cleanup
         InputStream inputStream = file.getInputStream();
@@ -83,6 +86,9 @@ public class BackupController extends BaseController {
         AniUtil.load();
         taskService.restart();
 
+        if (FileUtil.isNotEmpty(pluginsDir)) {
+            return Result.success("导入成功，包含插件文件，请重启后生效");
+        }
         return Result.success("导入成功");
     }
 }
