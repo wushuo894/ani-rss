@@ -113,6 +113,9 @@
         <div class="plugin-card-head">
           <div class="plugin-card-title-wrap">
             <span class="plugin-card-name">{{ item.name }}</span>
+            <span v-if="typeLabel(item.type)" class="type-badge" :class="`is-${String(item.type).toLowerCase()}`">
+              {{ typeLabel(item.type) }}
+            </span>
             <span v-if="item.installed && !item.hasUpdate" class="status-badge is-installed">已安装</span>
             <span v-else-if="item.hasUpdate" class="status-badge is-update">有更新</span>
             <span v-if="item.compatible === false" class="status-badge is-incompatible">版本不兼容</span>
@@ -294,7 +297,19 @@ const handleUpdateAll = () => {
       })
 }
 
-const handleInstall = item => {
+const typeLabelMap = {
+  download: '下载器',
+  webui: 'WebUI'
+}
+
+const typeLabel = type => {
+  if (!type) {
+    return ''
+  }
+  return typeLabelMap[String(type).toLowerCase()] || type
+}
+
+const doInstall = item => {
   operatingKey.value = `install:${item.filename}`
   http.installPlugin(item)
       .then(res => {
@@ -307,9 +322,35 @@ const handleInstall = item => {
       })
 }
 
+const handleInstall = item => {
+  // WebUI 插件互斥提醒：若本地已装其他 WebUI 插件，安装前提示将自动替换旧 WebUI
+  if (String(item.type || '').toLowerCase() === 'webui') {
+    const otherWebUI = pluginList.value.find(
+        p => p.installed && String(p.type || '').toLowerCase() === 'webui' && p.filename !== item.filename
+    )
+    if (otherWebUI) {
+      ElMessageBox.confirm(
+          `当前已安装其他 WebUI 插件「${otherWebUI.name}」，安装「${item.name}」将自动替换旧的 WebUI 插件，重启后生效。是否继续？`,
+          '替换 WebUI 插件',
+          {
+            confirmButtonText: '继续替换',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }
+      ).then(() => doInstall(item)).catch(() => {})
+      return
+    }
+  }
+  doInstall(item)
+}
+
 const handleDelete = item => {
+  const isWebUI = String(item.type || '').toLowerCase() === 'webui'
+  const confirmText = isWebUI
+      ? `确定卸载 WebUI 插件「${item.name}」（${item.filename}）吗？卸载并重启 ANI-RSS 后将恢复默认内置界面。`
+      : `确定卸载插件「${item.name}」（${item.filename}）吗？卸载后需重启 ANI-RSS 生效。`
   ElMessageBox.confirm(
-      `确定卸载插件「${item.name}」（${item.filename}）吗？卸载后需重启 ANI-RSS 生效。`,
+      confirmText,
       '卸载插件',
       {
         confirmButtonText: '确认卸载',
@@ -558,6 +599,7 @@ onMounted(() => {
   color: var(--el-text-color-primary);
 }
 
+.type-badge,
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -566,6 +608,18 @@ onMounted(() => {
   border-radius: 999px;
   font-size: 10px;
   font-weight: 600;
+}
+
+.type-badge {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 28%, transparent);
+}
+
+.type-badge.is-webui {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.14);
+  border-color: rgba(167, 139, 250, 0.3);
 }
 
 .status-badge.is-installed {

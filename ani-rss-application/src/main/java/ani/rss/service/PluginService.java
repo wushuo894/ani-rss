@@ -44,6 +44,9 @@ import java.util.zip.ZipFile;
 @RequiredArgsConstructor
 public class PluginService {
 
+    public static final String TYPE_DOWNLOAD = "download";
+    public static final String TYPE_WEBUI = "webui";
+
     private final AniRssProperties aniRssProperties;
     private final GithubService githubService;
 
@@ -90,17 +93,20 @@ public class PluginService {
      * 装载 plugins 目录下所有兼容当前版本的下载器插件 JAR 并注册为 Spring Bean
      */
     public static void loadDownloadPlugins() {
-        List<LoadedPluginJar> compatiblePlugins = listCompatiblePluginJars(true);
-        if (CollUtil.isEmpty(compatiblePlugins)) {
+        List<LoadedPluginJar> downloadPlugins = listCompatiblePluginJars(true)
+                .stream()
+                .filter(PluginService::isDownloadPlugin)
+                .toList();
+        if (CollUtil.isEmpty(downloadPlugins)) {
             return;
         }
 
-        // 使用独立 JarClassLoader 加载外部插件（兼容 JDK 25，避免强转 AppClassLoader）
+        // 使用独立 JarClassLoader 加载外部下载器插件（兼容 JDK 25，避免强转 AppClassLoader）
         JarClassLoader classLoader = new JarClassLoader();
-        for (LoadedPluginJar plugin : compatiblePlugins) {
+        for (LoadedPluginJar plugin : downloadPlugins) {
             classLoader.addJar(plugin.jarFile());
             if (Objects.nonNull(plugin.info())) {
-                log.info("已装载插件 {} v{} ({})",
+                log.info("已装载下载器插件 {} v{} ({})",
                         displayName(plugin),
                         StrUtil.blankToDefault(plugin.info().getVersion(), "unknown"),
                         plugin.jarFile().getName());
@@ -166,7 +172,7 @@ public class PluginService {
     }
 
     /**
-     * 单次打开 ZipFile，同时读取 plugin.json 与检测是否包含 WebUI 静态资源
+     * 单次打开 ZipFile，读取 plugin.json 并按 type 检测是否包含 WebUI 静态资源
      */
     private static LoadedPluginJar inspectJar(File jarFile) {
         if (Objects.isNull(jarFile) || !jarFile.isFile()) {
@@ -181,18 +187,33 @@ public class PluginService {
                     info = GsonStatic.fromJson(IoUtil.read(in, StandardCharsets.UTF_8), PluginInfo.class);
                 }
             }
-            Enumeration<? extends ZipEntry> entries = zipFile.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if (!entry.isDirectory() && entry.getName().startsWith("META-INF/resources/")) {
-                    hasWebUI = true;
-                    break;
+            // 仅 webui 类型或未声明 type 的兼容包才扫描静态资源目录，避免下载器 JAR 无谓遍历 ZipEntry
+            String type = Objects.nonNull(info) ? StrUtil.trim(info.getType()) : "";
+            if (StrUtil.isBlank(type) || TYPE_WEBUI.equalsIgnoreCase(type)) {
+                Enumeration<? extends ZipEntry> entries = zipFile.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    if (!entry.isDirectory() && entry.getName().startsWith("META-INF/resources/")) {
+                        hasWebUI = true;
+                        break;
+                    }
                 }
             }
         } catch (Exception e) {
             log.warn("解析插件 {} 失败: {}", jarFile.getName(), e.getMessage());
         }
         return new LoadedPluginJar(jarFile, info, hasWebUI);
+    }
+
+    /**
+     * 判断是否为需要进入 JarClassLoader 扫描的下载器插件（排除纯 webui 插件）
+     */
+    private static boolean isDownloadPlugin(LoadedPluginJar plugin) {
+        String type = Objects.nonNull(plugin.info()) ? StrUtil.trim(plugin.info().getType()) : "";
+        if (StrUtil.isBlank(type)) {
+            return true;
+        }
+        return TYPE_DOWNLOAD.equalsIgnoreCase(type);
     }
 
     private static String displayName(LoadedPluginJar plugin) {
@@ -238,6 +259,9 @@ public class PluginService {
                     || VersionComparator.INSTANCE.compare(remote.getVersion(), installedVersion) > 0);
             boolean compatible = isCompatible(currentAniVersion, remote.getMinVersion());
 
+            if (installed && StrUtil.isBlank(remote.getType()) && StrUtil.isNotBlank(local.getType())) {
+                remote.setType(local.getType());
+            }
             remote.setInstalled(installed)
                     .setInstalledVersion(installedVersion)
                     .setHasUpdate(hasUpdate)
@@ -315,6 +339,7 @@ public class PluginService {
             FileUtil.mkdir(pluginsDir);
             File targetFile = new File(pluginsDir, filename);
             FileUtil.move(tempFile, targetFile, true);
+            replaceOtherWebUIPluginsIfNeeded(targetFile, plugin.getType());
             log.info("插件 {} 安装/更新完成，重启后生效", filename);
         } finally {
             FileUtil.del(tempFile);
@@ -392,9 +417,36 @@ public class PluginService {
             FileUtil.mkdir(pluginsDir);
             File targetFile = new File(pluginsDir, originalFilename);
             FileUtil.move(tempFile, targetFile, true);
+            replaceOtherWebUIPluginsIfNeeded(targetFile, Objects.nonNull(info) ? info.getType() : null);
             log.info("插件 {} 上传完成，重启后生效", originalFilename);
         } finally {
             FileUtil.del(tempFile);
+        }
+    }
+
+    /**
+     * WebUI 插件互斥保护：安装或上传新 WebUI 插件后，自动移除其他已安装的旧 WebUI 插件
+     */
+    private void replaceOtherWebUIPluginsIfNeeded(File currentJar, String declaredType) {
+        LoadedPluginJar current = inspectJar(currentJar);
+        String actualType = StrUtil.blankToDefault(
+                Objects.nonNull(current.info()) ? current.info().getType() : "",
+                StrUtil.nullToEmpty(declaredType)
+        );
+        boolean isWebUI = TYPE_WEBUI.equalsIgnoreCase(actualType) || current.hasWebUI();
+        if (!isWebUI) {
+            return;
+        }
+        for (File jarFile : listPluginJars()) {
+            if (jarFile.getName().equals(currentJar.getName())) {
+                continue;
+            }
+            LoadedPluginJar other = inspectJar(jarFile);
+            String otherType = Objects.nonNull(other.info()) ? StrUtil.trim(other.info().getType()) : "";
+            if (TYPE_WEBUI.equalsIgnoreCase(otherType) || other.hasWebUI()) {
+                FileUtil.del(jarFile);
+                log.info("已自动移除旧 WebUI 插件 {}，以启用新 WebUI 插件 {}", jarFile.getName(), currentJar.getName());
+            }
         }
     }
 
