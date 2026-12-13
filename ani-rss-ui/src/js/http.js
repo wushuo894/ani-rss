@@ -137,6 +137,12 @@ export let getThemoviedbGroup = (ani) => api.post('api/getThemoviedbGroup', ani)
 export let testNotification = (notificationConfig) => api.post('api/testNotification', notificationConfig)
 
 /**
+ * 获取已加载的通知插件列表
+ * @returns {Promise<unknown>}
+ */
+export let notificationPlugins = () => api.post('api/notificationPlugins')
+
+/**
  * 新的通知
  * @returns {Promise<unknown>}
  */

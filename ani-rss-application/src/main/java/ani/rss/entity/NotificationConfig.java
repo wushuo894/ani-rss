@@ -9,7 +9,9 @@ import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Accessors(chain = true)
@@ -44,6 +46,18 @@ public class NotificationConfig implements Serializable {
      */
     @Schema(description = "通知类型")
     private NotificationTypeEnum notificationType;
+
+    /**
+     * 通知插件名称（当 notificationType 为 PLUGIN 时生效）
+     */
+    @Schema(description = "通知插件名称")
+    private String pluginName;
+
+    /**
+     * 通知插件自定义参数（当 notificationType 为 PLUGIN 时生效）
+     */
+    @Schema(description = "通知插件自定义参数")
+    private Map<String, Object> pluginParams;
 
     /**
      * 邮箱 smtp
@@ -325,6 +339,8 @@ public class NotificationConfig implements Serializable {
                 .setRetry(3)
                 .setSort(10L)
                 .setNotificationType(NotificationTypeEnum.TELEGRAM)
+                .setPluginName("")
+                .setPluginParams(new LinkedHashMap<>())
                 .setNotificationTemplate("${notification}")
                 .setComment("")
                 .setStatusList(List.of(

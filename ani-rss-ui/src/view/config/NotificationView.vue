@@ -45,9 +45,9 @@
                     role="img"
                     :aria-label="it['enable'] ? '已启用' : '已禁用'"/>
               </el-tooltip>
-              <el-tooltip :content="getLabel(it['notificationType'])" placement="top">
+              <el-tooltip :content="resolveCardLabel(it)" placement="top">
                 <p class="notification-card-title">
-                  {{ getLabel(it['notificationType']) }}
+                  {{ resolveCardLabel(it) }}
                 </p>
               </el-tooltip>
             </div>
@@ -131,15 +131,40 @@
 
 <script setup>
 import NotificationConfigView from "./NotificationConfigView.vue";
-import {computed, ref} from "vue";
+import {computed, onMounted, ref} from "vue";
 
 import {getLabel} from "@/js/notification-type.js";
 import {Delete, Edit, SwitchButton} from "@element-plus/icons-vue";
-import {newNotification} from "@/js/http.js";
+import {newNotification, notificationPlugins} from "@/js/http.js";
 
 const addLoading = ref(false)
 const notificationConfigRef = ref()
+const notificationPluginMap = ref({})
 const props = defineProps(['config'])
+
+const resolveCardLabel = item => {
+  if (item?.notificationType === 'PLUGIN') {
+    const key = item.pluginName || ''
+    return notificationPluginMap.value[key] || key || '插件通知'
+  }
+  return getLabel(item?.notificationType)
+}
+
+onMounted(() => {
+  notificationPlugins()
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          const map = {}
+          for (const p of res.data) {
+            if (p?.id) {
+              map[p.id] = p.name || p.id
+            }
+          }
+          notificationPluginMap.value = map
+        }
+      })
+      .catch(() => {})
+})
 
 const totalCount = computed(() => (props.config['notificationConfigList'] || []).length)
 const enabledCount = computed(() => (props.config['notificationConfigList'] || []).filter(item => item['enable']).length)

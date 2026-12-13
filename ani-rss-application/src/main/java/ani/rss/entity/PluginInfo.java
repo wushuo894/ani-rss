@@ -5,6 +5,7 @@ import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 外部插件元信息（同时兼容插件 JAR 内 plugin.json 与插件源 plugins.json）
@@ -72,6 +73,11 @@ public class PluginInfo implements Serializable {
      * 分类标签
      */
     private List<String> tags;
+
+    /**
+     * 插件自定义参数（对应 plugin.json 中的 params 对象）
+     */
+    private Map<String, Object> params;
 
     /**
      * 运行期状态：本地是否已安装

@@ -4,16 +4,16 @@ import ani.rss.annotation.Auth;
 import ani.rss.entity.Ani;
 import ani.rss.entity.BgmInfo;
 import ani.rss.entity.NotificationConfig;
+import ani.rss.entity.PluginInfo;
 import ani.rss.entity.web.Result;
 import ani.rss.enums.NotificationStatusEnum;
-import ani.rss.enums.NotificationTypeEnum;
 import ani.rss.notification.BaseNotification;
 import ani.rss.notification.TelegramNotification;
+import ani.rss.service.PluginService;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.BgmUtil;
 import ani.rss.util.other.NotificationUtil;
 import ani.rss.util.other.TmdbUtils;
-import cn.hutool.core.util.ReflectUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,22 +21,28 @@ import org.springframework.web.bind.annotation.RestController;
 import wushuo.tmdb.api.entity.Tmdb;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @RestController
 public class NotificationController extends BaseController {
 
     @Auth
+    @Operation(summary = "已加载的通知插件列表")
+    @PostMapping("/notificationPlugins")
+    public Result<List<PluginInfo>> notificationPlugins() {
+        return Result.success(PluginService.listLoadedNotificationPlugins());
+    }
+
+    @Auth
     @Operation(summary = "测试通知")
     @PostMapping("/testNotification")
     public Result<Void> testNotification(@RequestBody NotificationConfig notificationConfig) {
-        NotificationTypeEnum notificationType = notificationConfig.getNotificationType();
-        Class<? extends BaseNotification> aClass = NotificationUtil.NOTIFICATION_MAP.get(notificationType);
-        // 旧配置可能包含已移除的通知类型。
-        if (aClass == null) {
-            return Result.error("该通知类型已不受支持");
+        BaseNotification baseNotification = NotificationUtil.resolveNotification(notificationConfig);
+        // 旧配置或已卸载插件可能找不到对应通知实现
+        if (Objects.isNull(baseNotification)) {
+            return Result.error("该通知类型或插件已不受支持");
         }
-        BaseNotification baseNotification = ReflectUtil.newInstance(aClass);
         Ani ani = AniUtil.createAni();
         BgmInfo bgmInfo = BgmUtil.getBgmInfo("292970", true);
         BgmUtil.toAni(bgmInfo, ani);

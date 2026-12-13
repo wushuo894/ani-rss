@@ -23,11 +23,11 @@
           <div class="notify-grid-2 mt-12">
             <div class="notify-field">
               <label class="notify-field-label">通知类型</label>
-              <el-select v-model="notificationConfig['notificationType']" class="full-width">
-                <el-option v-for="it in notificationTypeList"
-                           :key="it.name"
+              <el-select v-model="selectedChannel" class="full-width">
+                <el-option v-for="it in channelOptions"
+                           :key="it.value"
                            :label="it.label"
-                           :value="it.name"/>
+                           :value="it.value"/>
               </el-select>
             </div>
 
@@ -66,6 +66,7 @@
             <ShellNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
             <FileMoveNotificationView v-model:notification-config="notificationConfig" v-model:config="props.config"/>
             <OpenListUploadNotificationView v-model:config="props.config" v-model:notification-config="notificationConfig"/>
+            <PluginNotificationView :notification-config="notificationConfig" :plugin="currentPlugin"/>
           </div>
         </section>
 
@@ -100,7 +101,7 @@
 </template>
 
 <script setup>
-import {computed, ref} from "vue";
+import {computed, onMounted, ref} from "vue";
 import EmbyRefreshNotificationView from "./notification/EmbyRefreshNotificationView.vue";
 import MailNotificationView from "./notification/MailNotificationView.vue";
 import ServerChanNotificationView from "./notification/ServerChanNotificationView.vue";
@@ -111,9 +112,10 @@ import {notificationTypeList} from "@/js/notification-type.js";
 import {ElMessage} from "element-plus";
 import FileMoveNotificationView from "./notification/FileMoveNotificationView.vue";
 import OpenListUploadNotificationView from "./notification/OpenListUploadNotificationView.vue";
-import {testNotification} from "@/js/http.js";
+import {notificationPlugins as fetchNotificationPlugins, testNotification} from "@/js/http.js";
 import BarkNotificationView from "./notification/BarkNotificationView.vue";
 import AstrBotNotificationView from "./notification/AstrBotNotificationView.vue";
+import PluginNotificationView from "./notification/PluginNotificationView.vue";
 
 const statusOptions = [
   {label: '开始下载', value: 'DOWNLOAD_START'},
@@ -165,9 +167,66 @@ let notificationConfig = ref({
   ]
 })
 
+const pluginList = ref([])
+
+const channelOptions = computed(() => {
+  const builtIn = notificationTypeList.map(it => ({
+    label: it.label,
+    value: it.name
+  }))
+  const plugins = pluginList.value.map(p => ({
+    label: `${p.name || p.id}（插件）`,
+    value: `PLUGIN:${p.id}`
+  }))
+  return [...builtIn, ...plugins]
+})
+
+const currentPlugin = computed(() => {
+  if (notificationConfig.value['notificationType'] !== 'PLUGIN') {
+    return null
+  }
+  return pluginList.value.find(p => p.id === notificationConfig.value['pluginName']) || null
+})
+
+// 统一映射内置渠道与插件渠道（PLUGIN:<pluginId>）
+const selectedChannel = computed({
+  get: () => {
+    if (notificationConfig.value['notificationType'] === 'PLUGIN') {
+      return `PLUGIN:${notificationConfig.value['pluginName'] || ''}`
+    }
+    return notificationConfig.value['notificationType']
+  },
+  set: value => {
+    if (typeof value === 'string' && value.startsWith('PLUGIN:')) {
+      const pluginId = value.slice(7)
+      notificationConfig.value['notificationType'] = 'PLUGIN'
+      notificationConfig.value['pluginName'] = pluginId
+      if (!notificationConfig.value['pluginParams'] || typeof notificationConfig.value['pluginParams'] !== 'object') {
+        notificationConfig.value['pluginParams'] = {}
+      }
+      return
+    }
+    notificationConfig.value['notificationType'] = value
+    notificationConfig.value['pluginName'] = ''
+  }
+})
+
 const currentTypeLabel = computed(() => {
+  if (notificationConfig.value['notificationType'] === 'PLUGIN') {
+    return currentPlugin.value?.name || notificationConfig.value['pluginName'] || '插件通知'
+  }
   const found = notificationTypeList.find(it => it.name === notificationConfig.value['notificationType'])
   return found ? found.label : (notificationConfig.value['notificationType'] || '通知')
+})
+
+onMounted(() => {
+  fetchNotificationPlugins()
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          pluginList.value = res.data
+        }
+      })
+      .catch(() => {})
 })
 
 const isStatusChecked = (value) => {
