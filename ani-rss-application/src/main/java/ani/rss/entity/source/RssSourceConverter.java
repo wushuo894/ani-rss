@@ -20,6 +20,7 @@ import java.util.*;
 public final class RssSourceConverter {
 
     private static final String BGM_SUBJECT_PREFIX = "https://bgm.tv/subject/";
+    private static final String ANIBT_COVER_VARIANT = "/v4/w360.webp";
 
     private RssSourceConverter() {
     }
@@ -206,9 +207,24 @@ public final class RssSourceConverter {
                 .setBgmUrl(buildBgmUrl(bgmId))
                 .setUrl(StrUtil.isNotBlank(bgmId) ? aniBtHost + "/anime/" + bgmId : "")
                 .setTitle(title)
-                .setCover(anime.getCover())
+                .setCover(aniBTCoverUrl(anime.getCover()))
                 .setScore(Optional.ofNullable(anime.getRating()).orElse(0.0))
                 .setExists(Boolean.TRUE.equals(anime.getExists()));
+    }
+
+    // 改用官网海报的 360 宽缩放版本，原图过大导致缩小后断图
+    private static String aniBTCoverUrl(String cover) {
+        if (StrUtil.isBlank(cover) || cover.endsWith(ANIBT_COVER_VARIANT)) {
+            return cover;
+        }
+        String path = StrUtil.subBefore(cover, "?", false);
+        String query = cover.substring(path.length());
+        String fileName = StrUtil.subAfter(path, "/", true);
+        if (StrUtil.isBlank(fileName)) {
+            return cover;
+        }
+        String scaled = StrUtil.subBefore(fileName, ".", true) + ANIBT_COVER_VARIANT;
+        return path.replace(fileName, scaled) + query;
     }
 
     /**

@@ -74,7 +74,7 @@ public class AnimeGardenService implements RssSourceProvider {
             AnimeGarden.Subject subject = new AnimeGarden.Subject();
             subject.setName(name)
                     .setId(bgmId)
-                    .setCover(images.getSmall())
+                    .setCover(images.getCommon())
                     .setExists(true);
 
             week.setWeekLabel("搜索")
@@ -112,7 +112,7 @@ public class AnimeGardenService implements RssSourceProvider {
                             .orElse(0.0);
 
                     String cover = StrUtil.format(
-                            "{}/bangumi/subject/{}/poster.jpeg?quality=small", bgmHost, id);
+                            "{}/bangumi/subject/{}/poster.jpeg?quality=common", bgmHost, id);
 
                     boolean exists = bgmIdList.contains(subject.getId());
 
