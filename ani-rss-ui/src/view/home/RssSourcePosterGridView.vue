@@ -286,11 +286,6 @@ watch(() => props.selected, () => {
     gap: 12px 10px;
   }
 
-  .sk-poster,
-  .poster-cover {
-    border-radius: 10px;
-  }
-
   .poster-score,
   .poster-exists {
     height: 18px;

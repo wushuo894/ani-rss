@@ -865,7 +865,18 @@ const copy = (v) => {
   border-radius: 12px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
+  overflow: hidden;
   transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+/* Element Plus 2.x 的 collapse 标题容器默认未设置 min-width: 0，超长标题会撑破容器 */
+.source-anime-row :deep(> .el-collapse-item__header > .el-collapse-item__title),
+.group-content :deep(.el-collapse-item__title) {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
 }
 
 .source-anime-row :deep(> .el-collapse-item__header:hover) {
@@ -879,12 +890,14 @@ const copy = (v) => {
 }
 
 .collapse-title {
+  width: 100%;
   min-width: 0;
   flex: 1;
   display: flex;
   align-items: center;
   gap: 14px;
   padding-right: 10px;
+  overflow: hidden;
 }
 
 .cover {
