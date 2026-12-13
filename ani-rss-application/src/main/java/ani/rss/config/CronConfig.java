@@ -9,10 +9,9 @@ import ani.rss.service.BackupService;
 import ani.rss.service.UpdateService;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.ConfigUtil;
+import ani.rss.util.other.TorrentUtil;
 import cn.hutool.core.lang.Assert;
-import cn.hutool.core.util.ClassUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -123,8 +122,7 @@ public class CronConfig {
         Assert.isTrue(!trackers.isEmpty(), "获取到0个trackers, 不进行更新");
 
         String download = config.getDownloadToolType();
-        Class<BaseDownload> loadClass = ClassUtil.loadClass("ani.rss.download." + download);
-        BaseDownload baseDownload = SpringUtil.getBean(loadClass);
+        BaseDownload baseDownload = TorrentUtil.getDownload(download);
         Boolean login = baseDownload.login(config);
         Assert.isTrue(login, "{} 登录失败", download);
         baseDownload.updateTrackers(trackers);

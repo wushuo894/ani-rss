@@ -284,6 +284,39 @@ export let clearCache = () => api.post('api/clearCache')
  * @param config 设置
  * @returns {Promise<unknown>}
  */
+/**
+ * 获取已注册的下载器列表（含外部插件）
+ * @returns {Promise<unknown>}
+ */
+export let downloadTools = () => api.post('api/downloadTools')
+
+/**
+ * 获取插件源与本地已安装插件列表
+ * @param refresh 是否强制刷新远程插件源缓存
+ * @returns {Promise<unknown>}
+ */
+export let plugins = (refresh = false) => api.post(`api/plugins?refresh=${refresh}`)
+
+/**
+ * 安装或更新插件
+ * @param plugin 插件信息
+ * @returns {Promise<unknown>}
+ */
+export let installPlugin = (plugin) => api.post('api/plugins/install', plugin)
+
+/**
+ * 一键更新所有存在新版本的已安装插件
+ * @returns {Promise<unknown>}
+ */
+export let updateAllPlugins = () => api.post('api/plugins/updateAll')
+
+/**
+ * 卸载本地插件
+ * @param filename 插件 JAR 文件名
+ * @returns {Promise<unknown>}
+ */
+export let deletePlugin = (filename) => api.post(`api/plugins/delete?filename=${encodeURIComponent(filename)}`)
+
 export let downloadLoginTest = (config) => api.post('api/downloadLoginTest', config)
 
 /**

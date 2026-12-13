@@ -36,6 +36,7 @@ springdoc:
 ani-rss:
   version: "@project.version@"
   themes-source: "https://ani-rss-css.wushuo.top/themes.json"
+  plugins-source: "https://ani-rss-plugin-source.wushuo.top/plugins.json"
   sources:
     mikan:
       host: "https://mikanani.me"

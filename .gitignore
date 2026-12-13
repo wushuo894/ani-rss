@@ -35,19 +35,21 @@ build/
 ### VS Code ###
 .vscode/
 
-### Mac OS ###
+### OS ###
 .DS_Store
+Thumbs.db
 
+### Node / Frontend ###
+node_modules/
+.pnpm-store/
+
+### Runtime & Local Config ###
 config.json
 ani.json
 files
-target
-logs
+logs/
 *.log
 /config
-.git
-
-*.log
+/plugins
 ani-rss-update.exe
 *.versionsBackup
-.pnpm-store

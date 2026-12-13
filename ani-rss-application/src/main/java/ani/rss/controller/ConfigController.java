@@ -7,12 +7,15 @@ import ani.rss.entity.web.ContentType;
 import ani.rss.entity.web.Result;
 import ani.rss.service.ConfigService;
 import ani.rss.util.other.ConfigUtil;
+import ani.rss.util.other.TorrentUtil;
 import cn.hutool.core.util.StrUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -61,6 +64,13 @@ public class ConfigController extends BaseController {
     @PostMapping("/testProxy")
     public Result<ProxyTest> testProxy(@RequestParam("url") String url, @RequestBody Config config) {
         return Result.success(configService.testProxy(url, config));
+    }
+
+    @Auth
+    @Operation(summary = "下载器列表")
+    @PostMapping("/downloadTools")
+    public Result<List<String>> downloadTools() {
+        return Result.success(TorrentUtil.listDownloadTools());
     }
 
     @Auth
