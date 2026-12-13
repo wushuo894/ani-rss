@@ -74,6 +74,7 @@ public class AniUtil {
                 .setOverride(false);
 
         ANI_LIST.clear();
+        List<Ani> missingCoverAnis = new ArrayList<>();
         for (Ani ani : anis) {
             Date releaseDate = ani.getReleaseDate();
             if (Objects.isNull(releaseDate)) {
@@ -90,16 +91,24 @@ public class AniUtil {
                 ani.setReleaseDate(releaseDate);
             }
 
-            // 自动修补缺失的封面
+            // 启动阶段仅读取本地已缓存封面，缺失封面交由虚拟线程后台异步补齐，避免阻塞启动
             String image = ani.getImage();
-            String cover = saveCover(image);
-            ani.setCover(cover);
+            String cachedCover = findCachedCover(image);
+            if (Objects.nonNull(cachedCover)) {
+                ani.setCover(cachedCover);
+            } else {
+                ani.setCover(ensureDefaultCover());
+                if (StrUtil.isNotBlank(image)) {
+                    missingCoverAnis.add(ani);
+                }
+            }
 
             Ani newAni = AniUtil.createAni();
             BeanUtil.copyProperties(newAni, ani, copyOptions);
             ANI_LIST.add(ani);
         }
         log.debug("加载订阅 共{}项", ANI_LIST.size());
+        repairMissingCoversAsync(missingCoverAnis);
     }
 
     /**
@@ -300,20 +309,13 @@ public class AniUtil {
     }
 
     /**
-     * 将封面缓存到配置目录下的 files 目录，按图片 URL 的 MD5 命名并分目录存放。
-     * <p>
-     * 已缓存且未要求覆盖时直接返回路径；图片地址为空或下载异常时使用默认封面。
-     *
-     * @param coverUrl   封面图片地址，可为空
-     * @param isOverride 是否删除已有缓存并重新下载
-     * @return 相对于 files 目录的封面路径，例如 a/图片文件名.jpg 或默认封面 cover.png
+     * 确保默认封面文件存在并返回其相对路径
      */
-    public static String saveCover(String coverUrl, Boolean isOverride) {
+    private static String ensureDefaultCover() {
         File configDir = ConfigUtil.getConfigDir();
         File filesDir = new File(configDir, "files");
         FileUtil.mkdir(filesDir);
 
-        // 默认空图片
         String cover = "cover.png";
         File defaultFile = new File(filesDir, cover);
         if (!defaultFile.exists()) {
@@ -323,9 +325,73 @@ public class AniUtil {
                 log.error(e.getMessage(), e);
             }
         }
+        return cover;
+    }
+
+    /**
+     * 仅检查本地是否已缓存指定封面（不发起网络请求）
+     *
+     * @param coverUrl 封面图片地址
+     * @return 本地已存在时返回相对路径，否则返回 null
+     */
+    private static String findCachedCover(String coverUrl) {
+        if (StrUtil.isBlank(coverUrl)) {
+            return ensureDefaultCover();
+        }
+        File configDir = ConfigUtil.getConfigDir();
+        File filesDir = new File(configDir, "files");
+        String extName = FileUtil.extName(URLUtil.getPath(coverUrl));
+        String filename = SecureUtil.md5(coverUrl) + "." + extName;
+        String relativePath = filename.charAt(0) + "/" + filename;
+        File file = new File(filesDir, relativePath);
+        return file.exists() ? relativePath : null;
+    }
+
+    /**
+     * 使用虚拟线程在后台异步补齐启动时缺失的封面图片
+     */
+    private static void repairMissingCoversAsync(List<Ani> missingCoverAnis) {
+        if (missingCoverAnis.isEmpty()) {
+            return;
+        }
+        Thread.ofVirtual()
+                .name("ani-rss-cover-repair")
+                .start(() -> {
+                    boolean updated = false;
+                    for (Ani ani : missingCoverAnis) {
+                        try {
+                            String cover = saveCover(ani.getImage());
+                            if (!Objects.equals(cover, ani.getCover())) {
+                                ani.setCover(cover);
+                                updated = true;
+                            }
+                        } catch (Exception e) {
+                            log.warn("异步补齐封面失败 {}: {}", ani.getTitle(), e.getMessage());
+                        }
+                    }
+                    if (updated) {
+                        sync();
+                    }
+                });
+    }
+
+    /**
+     * 将封面缓存到配置目录下的 files 目录，按图片 URL 的 MD5 命名并分目录存放。
+     * <p>
+     * 已缓存且未要求覆盖时直接返回路径；图片地址为空或下载异常时使用默认封面。
+     *
+     * @param coverUrl   封面图片地址，可为空
+     * @param isOverride 是否删除已有缓存并重新下载
+     * @return 相对于 files 目录的封面路径，例如 a/图片文件名.jpg 或默认封面 cover.png
+     */
+    public static String saveCover(String coverUrl, Boolean isOverride) {
+        String cover = ensureDefaultCover();
         if (StrUtil.isBlank(coverUrl)) {
             return cover;
         }
+
+        File configDir = ConfigUtil.getConfigDir();
+        File filesDir = new File(configDir, "files");
 
         String extName = FileUtil.extName(URLUtil.getPath(coverUrl));
         // 取url的md5作为文件名, 避免重复下载

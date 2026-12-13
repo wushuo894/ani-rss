@@ -18,6 +18,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 import java.net.InetSocketAddress;
+import java.util.concurrent.Executors;
 
 @Slf4j
 @Component
@@ -37,20 +38,41 @@ public class Runner implements ApplicationRunner {
         try {
             PluginService.loadPlugins();
             ConfigUtil.load();
-            backupService.backup();
-
             AniUtil.load();
             taskService.start();
+
             String version = MavenUtils.getVersion();
             log.info("version {}", version);
 
+            // 使用虚拟线程异步执行启动备份，避免磁盘压缩 I/O 阻塞主启动流程，并确保在 AniUtil.load() 之后执行
+            Thread.ofVirtual()
+                    .name("ani-rss-startup-backup")
+                    .start(() -> {
+                        try {
+                            backupService.backup();
+                        } catch (Exception e) {
+                            log.error("启动自动备份异常: {}", ExceptionUtils.getMessage(e), e);
+                        }
+                    });
 
-            for (String ip : NetUtil.localIpv4s()) {
-                InetSocketAddress inetSocketAddress = new InetSocketAddress(ip, Integer.parseInt(port));
-                if (NetUtil.isOpen(inetSocketAddress, 100)) {
-                    log.info("http://{}:{}", ip, port);
-                }
-            }
+            // 使用虚拟线程并发探测本机监听地址并输出日志，避免多虚拟网卡环境阻塞启动
+            int serverPort = Integer.parseInt(port);
+            Thread.ofVirtual()
+                    .name("ani-rss-startup-ip-probe")
+                    .start(() -> {
+                        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+                            for (String ip : NetUtil.localIpv4s()) {
+                                executor.submit(() -> {
+                                    InetSocketAddress inetSocketAddress = new InetSocketAddress(ip, serverPort);
+                                    if (NetUtil.isOpen(inetSocketAddress, 100)) {
+                                        log.info("http://{}:{}", ip, serverPort);
+                                    }
+                                });
+                            }
+                        } catch (Exception e) {
+                            log.debug("探测本机监听地址失败: {}", e.getMessage());
+                        }
+                    });
         } catch (Exception e) {
             String message = ExceptionUtils.getMessage(e);
             log.error(message, e);
