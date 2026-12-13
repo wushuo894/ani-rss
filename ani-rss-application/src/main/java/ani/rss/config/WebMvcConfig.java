@@ -1,7 +1,8 @@
 package ani.rss.config;
 
 import ani.rss.commons.GsonStatic;
-import ani.rss.util.other.ConfigUtil;
+import ani.rss.service.PluginService;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ClassUtil;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -11,24 +12,27 @@ import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.http.converter.json.GsonHttpMessageConverter;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.EncodedResourceResolver;
 import org.springframework.web.util.pattern.PathPatternParser;
 
-import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        File configDir = ConfigUtil.getConfigDir();
-        File webuiDir = new File(configDir, "webui");
-        registry.addResourceHandler("/**")
-                .addResourceLocations(webuiDir.toURI().toString())
-                .addResourceLocations("classpath:/META-INF/resources/")
+        ResourceHandlerRegistration registration = registry.addResourceHandler("/**");
+        // 优先加载插件 JAR 内的 WebUI 静态资源（META-INF/resources/），再回退内置前端
+        List<String> pluginWebUIs = PluginService.listWebUIResourceLocations();
+        if (CollUtil.isNotEmpty(pluginWebUIs)) {
+            registration.addResourceLocations(pluginWebUIs.toArray(String[]::new));
+        }
+        registration.addResourceLocations("classpath:/META-INF/resources/")
                 .resourceChain(false)
                 .addResolver(new EncodedResourceResolver());
     }

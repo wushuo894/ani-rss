@@ -21,6 +21,7 @@ import cn.hutool.crypto.SecureUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.InputStream;
@@ -67,6 +68,67 @@ public class PluginService {
             log.warn("读取插件 {} 的 plugin.json 失败: {}", jarFile.getName(), e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * 扫描 plugins 目录下兼容当前版本的 WebUI 插件（JAR 内包含 META-INF/resources/）
+     *
+     * @return Spring MVC 可直接挂载的 jar:file:.../META-INF/resources/ 资源路径列表
+     */
+    public static List<String> listWebUIResourceLocations() {
+        File pluginsDir = getPluginsDir();
+        if (!FileUtil.isDirectory(pluginsDir)) {
+            return Collections.emptyList();
+        }
+        List<File> jarFiles = FileUtil.loopFiles(pluginsDir, f -> "jar".equalsIgnoreCase(FileUtil.extName(f)));
+        if (CollUtil.isEmpty(jarFiles)) {
+            return Collections.emptyList();
+        }
+
+        String currentVersion = "";
+        try {
+            currentVersion = MavenUtils.getVersion();
+        } catch (Exception ignored) {
+        }
+
+        List<String> locations = new ArrayList<>();
+        for (File jarFile : jarFiles) {
+            PluginInfo info = readPluginInfo(jarFile);
+            if (Objects.nonNull(info)
+                    && StrUtil.isNotBlank(currentVersion)
+                    && StrUtil.isNotBlank(info.getMinVersion())
+                    && VersionComparator.INSTANCE.compare(currentVersion, info.getMinVersion()) < 0) {
+                continue;
+            }
+            if (!hasWebUIResources(jarFile)) {
+                continue;
+            }
+            String location = "jar:" + jarFile.toURI() + "!/META-INF/resources/";
+            locations.add(location);
+            log.info("加载 WebUI 插件 {} ({})",
+                    Objects.nonNull(info) ? StrUtil.blankToDefault(info.getName(), jarFile.getName()) : jarFile.getName(),
+                    jarFile.getName());
+        }
+        return locations;
+    }
+
+    /**
+     * 判断插件 JAR 内是否包含 WebUI 静态资源（META-INF/resources/）
+     */
+    private static boolean hasWebUIResources(File jarFile) {
+        try (ZipFile zipFile = new ZipFile(jarFile)) {
+            Enumeration<? extends ZipEntry> entries = zipFile.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String name = entry.getName();
+                if (name.startsWith("META-INF/resources/") && !entry.isDirectory()) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            log.warn("检查插件 {} 的 WebUI 资源失败: {}", jarFile.getName(), e.getMessage());
+        }
+        return false;
     }
 
     /**
@@ -217,6 +279,45 @@ public class PluginService {
             throw new IllegalStateException("插件更新失败: " + StrUtil.join("；", failed));
         }
         return updated;
+    }
+
+    /**
+     * 上传本地插件 JAR 到 plugins 目录
+     */
+    public void upload(MultipartFile file) {
+        Objects.requireNonNull(file, "请选择插件文件");
+        String originalFilename = StrUtil.trim(file.getOriginalFilename());
+        validateFilename(originalFilename);
+
+        File tempFile = FileUtil.createTempFile("ani-rss-plugin-upload-", ".jar", true);
+        try {
+            try (InputStream in = file.getInputStream()) {
+                FileUtil.writeFromStream(in, tempFile, true);
+            } catch (Exception e) {
+                throw new IllegalArgumentException("上传插件失败: " + e.getMessage());
+            }
+
+            // 校验为有效 JAR 且若声明了 minVersion 需满足当前版本要求
+            try (ZipFile ignored = new ZipFile(tempFile)) {
+            } catch (Exception e) {
+                throw new IllegalArgumentException("无效的 JAR 插件文件");
+            }
+
+            PluginInfo info = readPluginInfo(tempFile);
+            if (Objects.nonNull(info)) {
+                String currentVersion = MavenUtils.getVersion();
+                Assert.isTrue(isCompatible(currentVersion, info.getMinVersion()),
+                        "当前 ani-rss 版本（{}）低于插件最低要求（{}）", currentVersion, info.getMinVersion());
+            }
+
+            File pluginsDir = getPluginsDir();
+            FileUtil.mkdir(pluginsDir);
+            File targetFile = new File(pluginsDir, originalFilename);
+            FileUtil.move(tempFile, targetFile, true);
+            log.info("插件 {} 上传完成，重启后生效", originalFilename);
+        } finally {
+            FileUtil.del(tempFile);
+        }
     }
 
     /**

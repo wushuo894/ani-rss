@@ -222,18 +222,6 @@
             <div class="custom-card-desc">覆盖全局界面样式表</div>
           </div>
         </button>
-
-        <UploadView class="custom-upload-wrap" url="api/webui/upload" :callback="callback" :extensions="['zip']">
-          <div class="custom-action-card">
-            <span class="custom-card-icon is-webui">
-              <el-icon><Upload/></el-icon>
-            </span>
-            <div class="custom-card-copy">
-              <div class="custom-card-title">上传 WebUI</div>
-              <div class="custom-card-desc">选择第三方前端 .zip 包</div>
-            </div>
-          </div>
-        </UploadView>
       </div>
     </section>
   </div>
@@ -242,7 +230,7 @@
 <script setup>
 import {computed, defineAsyncComponent, ref} from "vue";
 import {Css3Alt, Desktop, Js, Moon, Sun} from "@vicons/fa";
-import {Brush, Upload} from "@element-plus/icons-vue";
+import {Brush} from "@element-plus/icons-vue";
 import {
   applyThemeUrl,
   color,
@@ -256,8 +244,6 @@ import {
   startupPage,
   store,
 } from "@/js/global.js";
-import {ElMessage} from "element-plus";
-import UploadView from "@/view/custom/UploadView.vue";
 import ThemeDialogView from "@/view/config/basic/ThemeDialogView.vue";
 
 const CodeEditorView = defineAsyncComponent(() => import("@/view/custom/CodeEditorView.vue"))
@@ -317,15 +303,6 @@ const selectedTheme = computed({
 
 const resetTheme = () => {
   selectedTheme.value = defaultTheme()
-}
-
-const callback = res => {
-  const {code, message} = res
-  if (code === 200) {
-    ElMessage.success(message)
-    return
-  }
-  ElMessage.error(message)
 }
 
 const props = defineProps(['config'])
@@ -578,13 +555,8 @@ const props = defineProps(['config'])
 
 .custom-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-
-.custom-upload-wrap {
-  display: block;
-  width: 100%;
 }
 
 .custom-action-card {
@@ -631,11 +603,6 @@ const props = defineProps(['config'])
 .custom-card-icon.is-css {
   color: #38bdf8;
   background: rgba(56, 189, 248, 0.14);
-}
-
-.custom-card-icon.is-webui {
-  color: #a78bfa;
-  background: rgba(167, 139, 250, 0.15);
 }
 
 .custom-card-copy {
