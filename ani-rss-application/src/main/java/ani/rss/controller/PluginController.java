@@ -8,7 +8,9 @@ import ani.rss.service.PluginService;
 import cn.hutool.core.collection.CollUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -46,6 +48,14 @@ public class PluginController extends BaseController {
         }
         return Result.success(updated)
                 .setMessage("已更新 " + updated.size() + " 个插件，请重启 ANI-RSS 后生效");
+    }
+
+    @Auth
+    @Operation(summary = "上传插件")
+    @PostMapping(value = "/plugins/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<Void> upload(@RequestParam("file") MultipartFile file) {
+        pluginService.upload(file);
+        return Result.success("插件上传成功，请重启 ANI-RSS 后生效");
     }
 
     @Auth

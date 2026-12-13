@@ -37,6 +37,14 @@
             @click="handleUpdateAll">
           一键更新全部 ({{ updatableCount }})
         </el-button>
+        <UploadView
+            url="api/plugins/upload"
+            :callback="handleUploadCallback"
+            :extensions="['jar']">
+          <el-button icon="Upload" :disabled="updatingAll">
+            上传插件
+          </el-button>
+        </UploadView>
         <el-button
             :loading="loading"
             :disabled="updatingAll"
@@ -174,6 +182,7 @@ import {computed, onMounted, ref} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Link, Search, WarningFilled} from "@element-plus/icons-vue";
 import {authorization} from "@/js/global.js";
+import UploadView from "@/view/custom/UploadView.vue";
 import * as http from "@/js/http.js";
 
 const loading = ref(true)
@@ -256,6 +265,17 @@ const loadPlugins = (refresh = false) => {
       .finally(() => {
         loading.value = false
       })
+}
+
+const handleUploadCallback = res => {
+  const {code, message} = res || {}
+  if (code === 200) {
+    needRestart.value = true
+    ElMessage.success(message || '插件上传成功，请重启 ANI-RSS 后生效')
+    loadPlugins(false)
+    return
+  }
+  ElMessage.error(message || '插件上传失败')
 }
 
 const handleUpdateAll = () => {
