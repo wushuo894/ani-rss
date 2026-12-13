@@ -171,9 +171,11 @@
               class="view-mode-switch"
               @change="selectName = ''">
             <template #default="{ item }">
-              <el-icon :title="item.label" :aria-label="item.label">
-                <component :is="item.icon"/>
-              </el-icon>
+              <el-tooltip :content="item.label" placement="top" :show-after="300">
+                <span class="view-mode-option" :aria-label="item.label">
+                  <el-icon><component :is="item.icon"/></el-icon>
+                </span>
+              </el-tooltip>
             </template>
           </el-segmented>
         </div>
@@ -305,10 +307,11 @@ const [DefineGroupList, ReuseGroupList] = createReusableTemplate({
 })
 
 const VIEW_MODE_OPTIONS = [
-  {value: 'grid', label: '海报墙', icon: Grid},
-  {value: 'list', label: '列表', icon: List}
+  {value: 'list', label: '列表模式', icon: List},
+  {value: 'grid', label: '海报墙模式', icon: Grid}
 ]
-const viewMode = useLocalStorage('rss-source-view-mode', 'grid')
+// 默认使用列表模式，用户切换后自动持久化到 localStorage
+const viewMode = useLocalStorage('rss-source-view-mode', 'list')
 
 // 批量添加订阅
 const rssList = ref([])
@@ -643,7 +646,7 @@ const copy = (v) => {
 
 .search-section {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   padding: 10px 12px;
   margin-bottom: 12px;
@@ -663,6 +666,35 @@ const copy = (v) => {
 
 .view-mode-switch {
   flex-shrink: 0;
+  height: 32px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  background: var(--el-bg-color);
+  --el-segmented-bg-color: var(--el-bg-color);
+  --el-segmented-item-selected-bg-color: color-mix(in srgb, var(--el-color-primary) 16%, transparent);
+  --el-segmented-item-selected-color: var(--el-color-primary);
+  --el-segmented-item-hover-bg-color: var(--el-fill-color-light);
+  --el-segmented-item-active-bg-color: var(--el-fill-color);
+  --el-border-radius-base: 6px;
+}
+
+.view-mode-switch :deep(.el-segmented__item) {
+  padding: 0;
+  min-height: 26px;
+}
+
+.view-mode-switch :deep(.el-segmented__item-selected) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--el-color-primary) 38%, transparent);
+}
+
+.view-mode-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  font-size: 15px;
 }
 
 .search-header :deep(.el-input) {
