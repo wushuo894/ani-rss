@@ -190,8 +190,7 @@ public class ConfigService {
     public Boolean downloadLoginTest(Config config) {
         ConfigUtil.format(config);
         String download = config.getDownloadToolType();
-        Class<BaseDownload> loadClass = ClassUtil.loadClass("ani.rss.download." + download);
-        BaseDownload baseDownload = SpringUtil.getBean(loadClass);
+        BaseDownload baseDownload = TorrentUtil.getDownload(download);
         return baseDownload.login(true, config);
     }
 

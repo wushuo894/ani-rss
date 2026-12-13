@@ -46,6 +46,7 @@
                 <ProxyView v-else-if="tab.name === 'proxy'" v-model:config="config"/>
                 <Security v-else-if="tab.name === 'security'" :config="config"/>
                 <NotificationView v-else-if="tab.name === 'notification'" v-model:config="config"/>
+                <PluginView v-else-if="tab.name === 'plugin'"/>
                 <AfdianView v-else-if="tab.name === 'afdian'" :config="config"/>
                 <AboutView v-else-if="tab.name === 'about'" :config="config" :active="activeName === 'about'"/>
               </div>
@@ -62,10 +63,11 @@ import {computed, onMounted, ref, watch} from "vue";
 import {useRoute} from "vue-router";
 import {useEventListener} from "@vueuse/core";
 import {ElMessage} from "element-plus";
-import {Bell, CircleClose, CoffeeCup, Connection, Download, InfoFilled, Lock, Operation} from "@element-plus/icons-vue";
+import {Bell, CircleClose, CoffeeCup, Connection, Download, Grid, InfoFilled, Lock, Operation} from "@element-plus/icons-vue";
 import {md5} from "js-md5";
 import ExcludeView from "@/view/config/ExcludeView.vue";
 import NotificationView from "@/view/config/NotificationView.vue";
+import PluginView from "@/view/config/PluginView.vue";
 import ProxyView from "@/view/config/ProxyView.vue";
 import DownloadView from "@/view/config/DownloadView.vue";
 import BasicView from "@/view/config/BasicView.vue";
@@ -92,6 +94,7 @@ const tabs = [
   {name: 'proxy', label: '代理', description: '网络代理与连接配置', icon: Connection},
   {name: 'security', label: '安全', description: '账号与访问安全', icon: Lock},
   {name: 'notification', label: '通知', description: '消息渠道与事件通知', icon: Bell},
+  {name: 'plugin', label: '插件', description: '浏览、安装与更新扩展插件', icon: Grid, readOnly: true},
   {name: 'afdian', label: '捐赠', description: '支持项目持续维护', icon: CoffeeCup, readOnly: true},
   {name: 'about', label: '关于', description: '版本信息与项目链接', icon: InfoFilled, readOnly: true}
 ]
