@@ -1,6 +1,13 @@
 <template>
   <template v-if="notificationConfig['notificationType'] === 'PLUGIN'">
     <el-form label-width="auto" class="plugin-notify-form">
+      <el-form-item v-if="showTemplate" label="通知模版">
+        <el-input
+            v-model="notificationConfig['notificationTemplate']"
+            type="textarea"
+            :autosize="{ minRows: 2, maxRows: 6 }"
+            placeholder="${notification}"/>
+      </el-form-item>
       <template v-if="fields.length > 0">
         <el-form-item
             v-for="field in fields"
@@ -47,7 +54,7 @@
         </el-form-item>
       </template>
       <el-alert
-          v-else
+          v-else-if="!showTemplate"
           type="info"
           show-icon
           :closable="false"
@@ -65,6 +72,9 @@ const fields = computed(() => {
   const list = props.plugin?.params?.fields
   return Array.isArray(list) ? list : []
 })
+
+// 默认支持独立通知模板，仅在插件显式声明 params.template = false（如纯动作类插件）时隐藏
+const showTemplate = computed(() => props.plugin?.params?.template !== false)
 
 // 确保 notificationConfig.pluginParams 始终为对象，避免未初始化导致绑定异常
 const pluginParams = computed(() => {
