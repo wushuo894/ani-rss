@@ -294,6 +294,7 @@ export let clearCache = () => api.post('api/clearCache')
  * 获取已注册的下载器列表（含外部插件）
  * @returns {Promise<unknown>}
  */
+export let downloadPlugins = () => api.post('api/downloadPlugins')
 export let downloadTools = () => api.post('api/downloadTools')
 
 /**

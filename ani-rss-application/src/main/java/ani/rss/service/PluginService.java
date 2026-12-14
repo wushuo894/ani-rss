@@ -54,6 +54,12 @@ public class PluginService {
      */
     private static final Map<String, PluginInfo> LOADED_NOTIFICATION_PLUGINS = new LinkedHashMap<>();
 
+    private static final Map<String, PluginInfo> DOWNLOAD_PLUGINS = new LinkedHashMap<>();
+
+    public static Map<String, PluginInfo> downloadPlugins() {
+        return Map.copyOf(DOWNLOAD_PLUGINS);
+    }
+
     private final AniRssProperties aniRssProperties;
     private final GithubService githubService;
 
@@ -135,6 +141,8 @@ public class PluginService {
             Object bean = ReflectUtil.newInstance(clazz);
             SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
             SpringUtil.registerBean(clazz.getSimpleName(), bean);
+            String name = clazz.getSimpleName();
+            DOWNLOAD_PLUGINS.put(name, resolveClassPluginInfo(clazz, jarByPath, name, TYPE_DOWNLOAD));
             log.info("注册下载器插件 {}", clazz.getSimpleName());
         }
 
@@ -151,7 +159,7 @@ public class PluginService {
             SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
             String beanName = clazz.getSimpleName();
             SpringUtil.registerBean(beanName, bean);
-            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName);
+            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName, TYPE_NOTIFICATION);
             LOADED_NOTIFICATION_PLUGINS.put(beanName, meta);
             log.info("注册通知插件 {} ({})", meta.getName(), beanName);
         }
@@ -179,7 +187,7 @@ public class PluginService {
                 .orElse(null);
     }
 
-    private static PluginInfo resolveClassPluginInfo(Class<?> clazz, Map<String, LoadedPluginJar> jarByPath, String beanName) {
+    private static PluginInfo resolveClassPluginInfo(Class<?> clazz, Map<String, LoadedPluginJar> jarByPath, String beanName, String type) {
         PluginInfo sourceInfo = null;
         try {
             if (Objects.nonNull(clazz.getProtectionDomain())
@@ -199,11 +207,11 @@ public class PluginService {
                     .setDescription(sourceInfo.getDescription())
                     .setVersion(sourceInfo.getVersion())
                     .setFilename(sourceInfo.getFilename())
-                    .setType(TYPE_NOTIFICATION)
+                    .setType(type)
                     .setParams(sourceInfo.getParams());
         } else {
             meta.setName(beanName)
-                    .setType(TYPE_NOTIFICATION);
+                    .setType(type);
         }
         // id 固定设为实现类名，便于 NotificationConfig.pluginName 精准绑定
         meta.setId(beanName);

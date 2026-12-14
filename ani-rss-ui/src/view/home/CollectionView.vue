@@ -35,6 +35,9 @@
 
       <el-scrollbar max-height="min(64vh, 560px)" class="collection-scrollbar">
         <div class="collection-content">
+          <el-alert v-if="collectionHint"
+                    :title="collectionHint"
+                    type="info" :closable="false" show-icon/>
           <section class="collection-block">
             <div class="block-head">
               <div>
@@ -405,7 +408,11 @@ let data = ref({
 
 let dialogVisible = ref(false)
 
+const collectionHint = ref('')
 let show = () => {
+  Promise.all([http.config(), http.downloadPlugins()]).then(([config, plugins]) => {
+    collectionHint.value = plugins.data?.[config.data.downloadToolType]?.params?.collectionHint || ''
+  })
   data.value.show = false
   data.value.ani.title = ''
   data.value.torrent = ''

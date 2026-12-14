@@ -10,6 +10,8 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 import java.net.Proxy;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /**
  * 设置
@@ -50,6 +52,8 @@ public class Config implements Serializable {
      */
     @Schema(description = "下载工具类型")
     private String downloadToolType;
+
+    private Map<String, Map<String, Object>> downloadPluginParams = new LinkedHashMap<>();
 
     /**
      * 下载重试次数

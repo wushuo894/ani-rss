@@ -6,6 +6,8 @@ import ani.rss.entity.*;
 import ani.rss.entity.web.ContentType;
 import ani.rss.entity.web.Result;
 import ani.rss.service.ConfigService;
+import ani.rss.service.PluginService;
+import java.util.Map;
 import ani.rss.util.other.ConfigUtil;
 import ani.rss.util.other.TorrentUtil;
 import cn.hutool.core.util.StrUtil;
@@ -71,6 +73,12 @@ public class ConfigController extends BaseController {
     @PostMapping("/downloadTools")
     public Result<List<String>> downloadTools() {
         return Result.success(TorrentUtil.listDownloadTools());
+    }
+
+    @Auth
+    @PostMapping("/downloadPlugins")
+    public Result<Map<String, PluginInfo>> downloadPlugins() {
+        return Result.success(PluginService.downloadPlugins());
     }
 
     @Auth

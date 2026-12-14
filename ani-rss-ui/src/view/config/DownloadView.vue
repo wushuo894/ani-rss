@@ -45,7 +45,7 @@
 
       <div
           class="connection-grid"
-          :class="{ 'is-three-fields': props.config.downloadToolType !== 'qBittorrent' && props.config.downloadToolType !== 'Aria2' }">
+          :class="{ 'is-three-fields': props.config.downloadToolType !== 'qBittorrent' && props.config.downloadToolType !== 'Aria2' && !plugin.tokenOnly }">
         <div class="connection-field connection-field-host">
           <label class="connection-field-label">访问地址</label>
           <el-input
@@ -90,6 +90,12 @@
           </el-input>
         </div>
 
+        <template v-else-if="plugin.tokenOnly">
+          <div class="connection-field">
+            <label class="connection-field-label">Token</label>
+            <el-input v-model.trim="props.config.downloadToolPassword" show-password autocomplete="new-password"/>
+          </div>
+        </template>
         <template v-else>
           <div class="connection-field">
             <label class="connection-field-label">用户名</label>
@@ -121,6 +127,15 @@
             </el-input>
           </div>
         </template>
+        <div v-for="field in plugin.fields" :key="field.key" class="connection-field">
+          <label class="connection-field-label">{{ field.label }}</label>
+          <el-select v-if="field.type === 'select'" v-model="options[field.key]">
+            <el-option v-for="option in field.options" :key="option.value" v-bind="option"/>
+          </el-select>
+          <el-input-number v-else-if="field.type === 'number'" v-model="options[field.key]" :min="field.min" :precision="0"/>
+          <el-input v-else v-model="options[field.key]" :show-password="field.type === 'password'"/>
+        </div>
+        <el-alert v-if="plugin.hint" :title="plugin.hint" type="info" :closable="false" show-icon/>
       </div>
 
       <div
@@ -311,7 +326,7 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import {ElMessage} from "element-plus";
 import {Check, FolderOpened, Key, Link, User} from "@element-plus/icons-vue";
 import qBittorrentView from "@/view/config/download/qBittorrentView.vue";
@@ -319,32 +334,19 @@ import PrioKeysView from "@/view/config/PrioKeysView.vue";
 import CustomTagsView from "@/view/config/CustomTagsView.vue";
 import * as http from "@/js/http.js";
 
-const offlineList = ref([
-  {
-    label: '115 开放平台',
-    value: '115 Open'
-  },
-  {
-    label: '115 网盘',
-    value: '115 Cloud'
-  },
-  {
-    label: '123 开放平台',
-    value: '123 Open'
-  },
-  {
-    label: '123 网盘',
-    value: '123Pan'
-  },
-  {
-    label: '迅雷',
-    value: 'Thunder'
-  },
-  {
-    label: 'PikPak',
-    value: 'PikPak'
+const props = defineProps(['config'])
+const plugins = ref({})
+const plugin = computed(() => plugins.value[props.config.downloadToolType]?.params || {})
+const options = computed(() => props.config.downloadPluginParams?.[props.config.downloadToolType])
+watch([plugin, () => props.config], ([schema]) => {
+  if (!schema.fields?.length) return
+  const config = props.config
+  config.downloadPluginParams ??= {}
+  const values = config.downloadPluginParams[config.downloadToolType] ??= {}
+  for (const field of schema.fields) {
+    values[field.key] ??= field.default
   }
-])
+}, {immediate: true})
 
 const builtInToolMeta = {
   qBittorrent: {label: 'qBittorrent', desc: '推荐 · ApiKey 鉴权'},
@@ -364,6 +366,7 @@ const buildDownloadTool = name => {
 const downloadTools = ref(Object.keys(builtInToolMeta).map(buildDownloadTool))
 
 onMounted(() => {
+  http.downloadPlugins().then(res => { plugins.value = res.data || {} }).catch(() => ElMessage.error('加载下载器配置失败'))
   http.downloadTools()
       .then(res => {
         if (Array.isArray(res.data) && res.data.length > 0) {
@@ -404,7 +407,7 @@ let testPathTemplate = (path) => {
 
 let activeName = ref([])
 
-let props = defineProps(['config'])
+
 </script>
 
 <style scoped>
