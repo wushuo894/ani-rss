@@ -17,6 +17,16 @@ import java.util.List;
 import java.util.Set;
 
 public interface BaseDownload {
+    default boolean supportsCollections() {
+        return false;
+    }
+
+    /** Read the temporary torrent before returning. Items are the host's filtered preview. */
+    default void downloadCollection(String name, File file, String path, List<Item> items,
+                                    List<String> tags, Ani subject) throws java.io.IOException {
+        throw new UnsupportedOperationException("该下载器不支持合集");
+    }
+
     /**
      * 登录
      *

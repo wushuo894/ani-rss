@@ -17,7 +17,6 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.text.StrFormatter;
 import cn.hutool.core.thread.ThreadUtil;
-import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
@@ -43,9 +42,16 @@ public class CollectionService {
      * @param collectionInfo 合集信息
      */
     public void startCollection(CollectionInfo collectionInfo) {
-        String torrent = collectionInfo.getTorrent();
         File tempFile = FileUtil.createTempFile();
-        Base64.decodeToFile(torrent, tempFile);
+        try {
+            Base64.decodeToFile(collectionInfo.getTorrent(), tempFile);
+            startCollection(collectionInfo, tempFile);
+        } finally {
+            FileUtil.del(tempFile);
+        }
+    }
+
+    private void startCollection(CollectionInfo collectionInfo, File tempFile) {
         TorrentMetadata torrentFile;
         try {
             torrentFile = TorrentMetadata.from(tempFile);
@@ -58,6 +64,17 @@ public class CollectionService {
         String downloadPath = ani.getCustomDownloadPathTemplate();
 
         String name = StrFormatter.format("[{}] {} 第{}季", subgroup, title, ani.getSeason());
+        var downloader = TorrentUtil.getDownload(CONFIG.getDownloadToolType());
+        if (downloader.supportsCollections()) {
+            Assert.isTrue(TorrentUtil.login(), "下载器登录失败");
+            try {
+                downloader.downloadCollection(name, tempFile, downloadPath, preview(collectionInfo),
+                        List.of("ANI-RSS合集下载", subgroup), ani);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            return;
+        }
         download(name, tempFile, downloadPath, List.of("ANI-RSS合集下载", subgroup));
 
         TorrentsInfo torrentsInfo = new TorrentsInfo()
@@ -169,7 +186,7 @@ public class CollectionService {
      */
     public void download(String name, File torrentFile, String savePath, List<String> tags) {
         String download = CONFIG.getDownloadToolType();
-        Assert.isTrue("qBittorrent".equals(download), "合集下载暂时只支持 qBittorrent");
+        Assert.isTrue("qBittorrent".equals(download), "该下载器不支持合集下载");
 
         Assert.isTrue(TorrentUtil.login(), "下载器登录失败");
 
@@ -215,9 +232,16 @@ public class CollectionService {
      * @return 项目列表
      */
     public List<Item> preview(CollectionInfo collectionInfo) {
-        String torrent = collectionInfo.getTorrent();
         File tempFile = FileUtil.createTempFile();
-        Base64.decodeToFile(torrent, tempFile);
+        try {
+            Base64.decodeToFile(collectionInfo.getTorrent(), tempFile);
+            return preview(collectionInfo, tempFile);
+        } finally {
+            FileUtil.del(tempFile);
+        }
+    }
+
+    private List<Item> preview(CollectionInfo collectionInfo, File tempFile) {
         TorrentMetadata torrentFile;
         try {
             torrentFile = TorrentMetadata.from(tempFile);
@@ -247,7 +271,6 @@ public class CollectionService {
 
         return Arrays.stream(torrentFile.getFilenames())
                 .map(name -> {
-                    name = CharsetUtil.convert(name, "ISO-8859-1", CharsetUtil.UTF_8);
                     name = ReUtil.replaceAll(name, "[\\\\/]$", "");
                     name = name.replace("\\", "/");
                     Item item = new Item();
