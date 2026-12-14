@@ -72,16 +72,9 @@
 
         <section class="notify-block">
           <div class="notify-block-title">执行策略</div>
-          <div class="notify-grid-2">
-            <div class="notify-field">
-              <label class="notify-field-label">执行顺序</label>
-              <el-input-number v-model="notificationConfig['sort']" class="full-width"/>
-            </div>
-
-            <div class="notify-field">
-              <label class="notify-field-label">失败重试次数</label>
-              <el-input-number :min="0" :max="100" v-model="notificationConfig['retry']" class="full-width"/>
-            </div>
+          <div class="notify-field">
+            <label class="notify-field-label">失败重试次数</label>
+            <el-input-number :min="0" :max="100" v-model="notificationConfig['retry']" class="full-width"/>
           </div>
         </section>
       </div>
