@@ -383,17 +383,20 @@ public class PluginService {
         String owner = StrUtil.trim(plugin.getOwner());
         String repo = StrUtil.trim(plugin.getRepo());
         String filename = StrUtil.trim(plugin.getFilename());
+        String version = StrUtil.trim(plugin.getVersion());
 
         Assert.isTrue(StrUtil.isNotBlank(owner) && StrUtil.isNotBlank(repo), "插件缺少 GitHub 仓库信息");
+        Assert.isTrue(StrUtil.isNotBlank(version), "插件缺少版本号信息");
         validateFilename(filename);
 
         String currentAniVersion = MavenUtils.getVersion();
         Assert.isTrue(isCompatible(currentAniVersion, plugin.getMinVersion()),
                 "当前 ani-rss 版本（{}）低于插件最低要求（{}）", currentAniVersion, plugin.getMinVersion());
 
-        UpdateInfo updateInfo = githubService.getUpdateInfo(owner, repo, filename, "0.0.0");
+        String tag = StrUtil.startWithIgnoreCase(version, "v") ? version : "v" + version;
+        UpdateInfo updateInfo = githubService.getReleaseInfoByTag(owner, repo, tag, filename);
         Assert.isTrue(Objects.nonNull(updateInfo) && StrUtil.isNotBlank(updateInfo.getDownloadUrl()),
-                "未在 GitHub Release 中找到附件 {}", filename);
+                "未在 GitHub Release ({}) 中找到附件 {}", tag, filename);
 
         log.info("下载插件 {} -> {}", filename, updateInfo.getDownloadUrl());
 

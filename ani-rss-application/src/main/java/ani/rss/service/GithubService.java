@@ -23,15 +23,23 @@ import java.util.Optional;
 public class GithubService {
 
     public Optional<Github.Release> getLatest(String owner, String repo) {
+        String latestUrl = StrUtil.format("https://api.github.com/repos/{}/{}/releases/latest", owner, repo);
+        return fetchRelease(latestUrl);
+    }
+
+    /**
+     * 按指定 Tag 获取 GitHub Release 信息
+     */
+    public Optional<Github.Release> getReleaseByTag(String owner, String repo, String tag) {
+        String tagUrl = StrUtil.format("https://api.github.com/repos/{}/{}/releases/tags/{}", owner, repo, tag);
+        return fetchRelease(tagUrl);
+    }
+
+    private Optional<Github.Release> fetchRelease(String url) {
         Config config = ConfigUtil.CONFIG;
         String githubToken = config.getGithubToken();
 
-
-        String latestUrl = "https://api.github.com/repos/{}/{}/releases/latest";
-
-        latestUrl = StrUtil.format(latestUrl, owner, repo);
-
-        HttpRequest request = HttpReq.get(latestUrl)
+        HttpRequest request = HttpReq.get(url)
                 .timeout(3000);
 
         if (StrUtil.isNotBlank(githubToken)) {
@@ -50,6 +58,17 @@ public class GithubService {
     }
 
     public UpdateInfo getUpdateInfo(String owner, String repo, String filename, String currentVersion) {
+        return toUpdateInfo(getLatest(owner, repo), filename, currentVersion);
+    }
+
+    /**
+     * 按指定 Release Tag 解析附件下载信息与校验摘要
+     */
+    public UpdateInfo getReleaseInfoByTag(String owner, String repo, String tag, String filename) {
+        return toUpdateInfo(getReleaseByTag(owner, repo, tag), filename, "0.0.0");
+    }
+
+    private UpdateInfo toUpdateInfo(Optional<Github.Release> releaseOpt, String filename, String currentVersion) {
         UpdateInfo updateInfo = new UpdateInfo();
         updateInfo
                 .setUpdate(false)
@@ -61,7 +80,6 @@ public class GithubService {
                 .setSize(0L)
                 .setFormatSize("0 MiB");
 
-        Optional<Github.Release> releaseOpt = getLatest(owner, repo);
         if (releaseOpt.isEmpty()) {
             return updateInfo;
         }
