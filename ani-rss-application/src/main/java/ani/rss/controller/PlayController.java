@@ -11,7 +11,6 @@ import ani.rss.util.other.AniUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.ReUtil;
-import cn.hutool.core.util.StrUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.File;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -76,32 +76,22 @@ public class PlayController extends BaseController {
             return playItems;
         }
 
-        // 视频文件大小
-        long videoFileLength = file.length();
-
-        if (videoFileLength < 1024 * 1024 * 20) {
-            // 视频文件小于 20MB 跳过
+        Optional<URI> stream = FileUtils.readStrmUrl(file);
+        if (stream.isEmpty() && (file.length() < 20L * 1024 * 1024
+                || !FileUtils.isVideoFormat(file.getName()))) {
             return playItems;
         }
 
-        String extName = FileUtil.extName(file);
-        if (StrUtil.isBlank(extName)) {
-            // 扩展名为空直接跳过
-            return playItems;
-        }
-        if (!FileUtils.isVideoFormat(extName)) {
-            // 过滤出视频文件
-            return playItems;
-        }
-
+        String extName = stream.map(url -> FileUtil.extName(url.getPath())).orElseGet(() -> FileUtil.extName(file));
         String videoFileName = file.getName();
         long lastModified = file.lastModified();
-        String formatSize = FileUtils.formatSize(file);
-        String absolutePath = FileUtils.getAbsolutePath(file);
+        String formatSize = stream.isPresent() ? "" : FileUtils.formatSize(file);
+        String absolutePath = stream.isPresent() ? null : FileUtils.getAbsolutePath(file);
 
         PlayItem playItem = new PlayItem();
         playItems.add(playItem);
         playItem.setFilename(absolutePath)
+                .setStreamUrl(stream.map(URI::toASCIIString).orElse(null))
                 .setName(videoFileName)
                 .setTitle(videoFileName)
                 .setLastModify(lastModified)

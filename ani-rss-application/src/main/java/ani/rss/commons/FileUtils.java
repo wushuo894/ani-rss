@@ -8,11 +8,15 @@ import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 @Slf4j
@@ -40,6 +44,30 @@ public class FileUtils {
      */
     public static Boolean isVideoFormat(String filename) {
         return isFormat(filename, VIDEO_FORMAT);
+    }
+
+    /**
+     * 读取 STRM 中的 HTTP(S) 播放地址。
+     */
+    public static Optional<URI> readStrmUrl(File file) {
+        if (!"strm".equalsIgnoreCase(FileUtil.extName(file)) || !file.isFile()) {
+            return Optional.empty();
+        }
+        try (var input = Files.newInputStream(file.toPath())) {
+            byte[] bytes = input.readNBytes(8193);
+            if (bytes.length > 8192) {
+                return Optional.empty();
+            }
+            String text = new String(bytes, StandardCharsets.UTF_8).replaceFirst("^\uFEFF", "").strip();
+            URI url = URI.create(text);
+            if (url.getHost() != null && url.getUserInfo() == null
+                    && ("http".equalsIgnoreCase(url.getScheme()) || "https".equalsIgnoreCase(url.getScheme()))) {
+                return Optional.of(url);
+            }
+        } catch (IOException | IllegalArgumentException ignored) {
+            // 不完整或无效的 STRM 不算作已下载。
+        }
+        return Optional.empty();
     }
 
     /**

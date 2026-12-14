@@ -567,7 +567,7 @@ public class DownloadService {
         List<File> files = FileUtils.listFileList(downloadPath);
 
         if (files.stream()
-                .filter(file -> FileUtils.isVideoFormat(file.getName()))
+                .filter(file -> FileUtils.isVideoFormat(file.getName()) || FileUtils.readStrmUrl(file).isPresent())
                 .anyMatch(file -> {
                     if (ova) {
                         return true;

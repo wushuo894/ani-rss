@@ -32,7 +32,7 @@ const playerComponent = shallowRef()
 
 const show = async (pi) => {
   playItem.value = {...pi}
-  playItem.value.src = toApiFile(playItem.value.filename)
+  playItem.value.src = playItem.value.streamUrl || toApiFile(playItem.value.filename)
   loading.value = true
   dialogVisible.value = true
 

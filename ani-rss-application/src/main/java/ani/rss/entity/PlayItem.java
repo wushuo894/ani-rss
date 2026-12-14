@@ -26,6 +26,9 @@ public class PlayItem implements Serializable {
     @Schema(description = "路径+文件名 base64")
     private String filename;
 
+    @Schema(description = "STRM HTTP(S) 播放地址")
+    private String streamUrl;
+
     /**
      * 文件名
      */
