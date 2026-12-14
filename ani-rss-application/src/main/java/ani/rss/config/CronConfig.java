@@ -36,7 +36,10 @@ public class CronConfig {
 
     @Scheduled(cron = "0 0 0 * * *")
     public void backupConfig() {
-        backupService.backup();
+        Boolean configBackup = CONFIG.getConfigBackup();
+        if (configBackup) {
+            backupService.backup();
+        }
     }
 
     @Scheduled(cron = "0 0 1 * * *")

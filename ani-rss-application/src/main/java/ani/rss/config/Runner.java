@@ -44,17 +44,6 @@ public class Runner implements ApplicationRunner {
             String version = MavenUtils.getVersion();
             log.info("version {}", version);
 
-            // 使用虚拟线程异步执行启动备份，避免磁盘压缩 I/O 阻塞主启动流程，并确保在 AniUtil.load() 之后执行
-            Thread.ofVirtual()
-                    .name("ani-rss-startup-backup")
-                    .start(() -> {
-                        try {
-                            backupService.backup();
-                        } catch (Exception e) {
-                            log.error("启动自动备份异常: {}", ExceptionUtils.getMessage(e), e);
-                        }
-                    });
-
             // 使用虚拟线程并发探测本机监听地址并输出日志，避免多虚拟网卡环境阻塞启动
             int serverPort = Integer.parseInt(port);
             Thread.ofVirtual()

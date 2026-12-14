@@ -69,6 +69,9 @@ public class BackupController extends BaseController {
         String extName = FileUtil.extName(originalFilename);
         Assert.isTrue("zip".equals(extName), "导入格式异常");
 
+        // 备份当前设置
+        backupService.backup();
+
         File configDir = ConfigUtil.getConfigDir();
         File pluginsDir = PluginService.getPluginsDir();
 
