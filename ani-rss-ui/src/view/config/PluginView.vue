@@ -109,16 +109,42 @@
           v-for="item in filteredPlugins"
           :key="item.filename || item.id || item.name"
           class="plugin-card"
-          :class="{ 'is-installed': item.installed, 'has-update': item.hasUpdate }">
+          :class="[
+            `is-type-${String(item.type || 'other').toLowerCase()}`,
+            { 'is-installed': item.installed, 'has-update': item.hasUpdate }
+          ]">
         <div class="plugin-card-head">
-          <div class="plugin-card-title-wrap">
-            <span class="plugin-card-name">{{ item.name }}</span>
-            <span v-if="typeLabel(item.type)" class="type-badge" :class="`is-${String(item.type).toLowerCase()}`">
-              {{ typeLabel(item.type) }}
+          <div class="plugin-card-identity">
+            <span class="plugin-icon-box" :class="`is-${String(item.type || 'other').toLowerCase()}`">
+              <el-icon><component :is="typeIcon(item.type)"/></el-icon>
             </span>
-            <span v-if="item.installed && !item.hasUpdate" class="status-badge is-installed">已安装</span>
-            <span v-else-if="item.hasUpdate" class="status-badge is-update">有更新</span>
-            <span v-if="item.compatible === false" class="status-badge is-incompatible">版本不兼容</span>
+            <div class="plugin-title-stack">
+              <div class="plugin-card-title-wrap">
+                <span class="plugin-card-name" :title="item.name">{{ item.name }}</span>
+                <span v-if="item.hasUpdate" class="status-badge is-update">有更新</span>
+                <span v-else-if="item.installed" class="status-badge is-installed">已安装</span>
+                <span v-if="item.compatible === false" class="status-badge is-incompatible">不兼容</span>
+              </div>
+              <div class="plugin-sub-meta">
+                <span v-if="item.author" class="plugin-author">@{{ item.author }}</span>
+                <span v-if="item.author && (item.version || item.installedVersion)" class="meta-dot">·</span>
+                <span v-if="item.hasUpdate" class="plugin-version is-update">
+                  v{{ item.installedVersion || '?' }} → v{{ item.version }}
+                </span>
+                <span v-else-if="item.installed && item.installedVersion" class="plugin-version">
+                  v{{ item.installedVersion }}
+                </span>
+                <span v-else-if="item.version" class="plugin-version">
+                  v{{ item.version }}
+                </span>
+                <template v-if="item.minVersion">
+                  <span class="meta-dot">·</span>
+                  <span class="plugin-min-ver" :class="{ 'is-danger': item.compatible === false }">
+                    ≥ {{ item.minVersion }}
+                  </span>
+                </template>
+              </div>
+            </div>
           </div>
           <a
               v-if="resolveHomepage(item)"
@@ -131,27 +157,16 @@
           </a>
         </div>
 
-        <p class="plugin-card-desc">{{ item.description || '暂无简介' }}</p>
-
-        <div class="plugin-meta-row">
-          <span v-if="item.author" class="plugin-meta-item">作者：{{ item.author }}</span>
-          <span v-if="item.hasUpdate" class="plugin-meta-item is-highlight">
-            v{{ item.installedVersion || '?' }} → v{{ item.version }}
-          </span>
-          <span v-else-if="item.installed && item.installedVersion" class="plugin-meta-item">
-            当前 v{{ item.installedVersion }}
-          </span>
-          <span v-else-if="item.version" class="plugin-meta-item">
-            最新 v{{ item.version }}
-          </span>
-          <span v-if="item.minVersion" class="plugin-meta-item" :class="{ 'is-danger': item.compatible === false }">
-            需 ANI-RSS ≥ {{ item.minVersion }}
-          </span>
-        </div>
+        <p class="plugin-card-desc" :title="item.description || '暂无简介'">
+          {{ item.description || '暂无简介' }}
+        </p>
 
         <div class="plugin-card-footer">
           <div class="plugin-tags">
-            <span v-for="tag in (item.tags || [])" :key="tag" class="plugin-tag">{{ tag }}</span>
+            <span v-if="typeLabel(item.type)" class="type-badge" :class="`is-${String(item.type).toLowerCase()}`">
+              {{ typeLabel(item.type) }}
+            </span>
+            <span v-for="tag in displayTags(item)" :key="tag" class="plugin-tag">{{ tag }}</span>
           </div>
           <div class="plugin-actions">
             <el-button
@@ -167,6 +182,7 @@
             <el-button
                 v-if="canDownload(item)"
                 size="small"
+                round
                 :type="item.hasUpdate ? 'warning' : (item.installed ? '' : 'primary')"
                 :loading="operatingKey === `install:${item.filename}`"
                 :disabled="Boolean(operatingKey) || item.compatible === false"
@@ -183,7 +199,7 @@
 <script setup>
 import {computed, onMounted, ref} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {Link, Search, WarningFilled} from "@element-plus/icons-vue";
+import {Bell, Box, Download, Link, Monitor, Search, WarningFilled} from "@element-plus/icons-vue";
 import {authorization} from "@/js/global.js";
 import UploadView from "@/view/custom/UploadView.vue";
 import * as http from "@/js/http.js";
@@ -308,6 +324,20 @@ const typeLabel = type => {
     return ''
   }
   return typeLabelMap[String(type).toLowerCase()] || type
+}
+
+const typeIconMap = {
+  download: Download,
+  webui: Monitor,
+  notification: Bell
+}
+
+const typeIcon = type => typeIconMap[String(type || '').toLowerCase()] || Box
+
+// 过滤掉与类型徽章同名的重复标签，避免底部标签栏冗余
+const displayTags = item => {
+  const label = typeLabel(item?.type)
+  return (item?.tags || []).filter(tag => tag !== label)
 }
 
 const doInstall = item => {
@@ -561,36 +591,90 @@ onMounted(() => {
 }
 
 .plugin-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--app-border);
-  background: var(--el-fill-color-lighter);
-  transition: border-color 0.18s ease, transform 0.18s ease;
+  background: var(--app-surface, var(--el-fill-color-lighter));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .plugin-card:hover {
+  transform: translateY(-2px);
   border-color: var(--app-border-hover);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.09);
+}
+
+.plugin-card.is-installed {
+  border-color: rgba(52, 211, 153, 0.28);
 }
 
 .plugin-card.has-update {
-  border-color: rgba(245, 158, 11, 0.38);
+  border-color: rgba(245, 158, 11, 0.42);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.08);
 }
 
 .plugin-card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+}
+
+.plugin-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.plugin-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--el-color-primary);
+  background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--el-color-primary) 18%, transparent),
+      color-mix(in srgb, var(--el-color-primary) 8%, transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 24%, transparent);
+}
+
+.plugin-icon-box.is-webui {
+  color: #a78bfa;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.22), rgba(167, 139, 250, 0.08));
+  border-color: rgba(167, 139, 250, 0.3);
+}
+
+.plugin-icon-box.is-notification {
+  color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.08));
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.plugin-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
 }
 
 .plugin-card-title-wrap {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
   min-width: 0;
 }
 
@@ -598,41 +682,91 @@ onMounted(() => {
   font-size: 14px;
   font-weight: 650;
   color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-sub-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.3;
+}
+
+.plugin-author {
+  font-weight: 500;
+}
+
+.meta-dot {
+  opacity: 0.45;
+}
+
+.plugin-version,
+.plugin-min-ver {
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.plugin-version.is-update {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.plugin-min-ver {
+  opacity: 0.8;
+}
+
+.plugin-min-ver.is-danger {
+  color: #f87171;
+  opacity: 1;
+  font-weight: 600;
 }
 
 .type-badge,
 .status-badge {
   display: inline-flex;
   align-items: center;
-  height: 18px;
+  height: 20px;
   padding: 0 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.status-badge {
+  height: 18px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 600;
 }
 
 .type-badge {
   color: var(--el-color-primary);
   background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--el-color-primary) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 24%, transparent);
 }
 
 .type-badge.is-webui {
   color: #a78bfa;
   background: rgba(167, 139, 250, 0.14);
-  border-color: rgba(167, 139, 250, 0.3);
+  border-color: rgba(167, 139, 250, 0.28);
 }
 
 .type-badge.is-notification {
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.3);
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.28);
 }
 
 .status-badge.is-installed {
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.28);
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.28);
 }
 
 .status-badge.is-update {
@@ -651,43 +785,34 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
   color: var(--el-text-color-secondary);
-  transition: color 0.16s ease, background-color 0.16s ease;
+  flex-shrink: 0;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .plugin-home-link:hover {
   color: var(--el-color-primary);
   background: var(--el-fill-color-light);
+  border-color: var(--app-border);
 }
 
 .plugin-card-desc {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--el-text-color-secondary);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--el-text-color-regular);
+  opacity: 0.86;
   flex: 1;
-}
-
-.plugin-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 11px;
-  color: var(--el-text-color-placeholder);
-}
-
-.plugin-meta-item.is-highlight {
-  color: #f59e0b;
-  font-weight: 600;
-}
-
-.plugin-meta-item.is-danger {
-  color: #f87171;
-  font-weight: 600;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 3.2em;
 }
 
 .plugin-card-footer {
@@ -695,8 +820,8 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--app-border);
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 75%, transparent);
 }
 
 .plugin-tags {
@@ -704,6 +829,7 @@ onMounted(() => {
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .plugin-tag {
@@ -712,9 +838,11 @@ onMounted(() => {
   height: 20px;
   padding: 0 7px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 500;
   color: var(--el-text-color-secondary);
   background: var(--el-fill-color-light);
+  border: 1px solid color-mix(in srgb, var(--app-border) 70%, transparent);
 }
 
 .plugin-actions {
