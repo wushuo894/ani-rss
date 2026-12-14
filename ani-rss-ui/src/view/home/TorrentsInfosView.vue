@@ -21,8 +21,15 @@
               <span>已完成</span>
               <span class="torrents-tab-count is-success">{{ completedInfos.length }}</span>
             </button>
+            <button type="button" class="torrents-tab-pill"
+                    :class="{ 'is-active': activeTab === 'failed' }" @click="activeTab = 'failed'">
+              <span>失败</span><span class="torrents-tab-count">{{ failedInfos.length }}</span>
+            </button>
           </div>
           <div class="sort-actions">
+            <el-button v-if="activeTab === 'failed'" type="danger" plain
+                       :disabled="!failedInfos.length || deleting" :loading="deleting"
+                       @click="clearFailedTasks">清理失败任务</el-button>
             <el-dropdown trigger="click" @command="changeSortType">
               <el-button class="sort-field-button sort-glass-btn">
                 <el-icon><Sort/></el-icon>
@@ -67,7 +74,8 @@
             </div>
             <div class="torrents-empty-title">{{ emptyDescription }}</div>
             <div class="torrents-empty-desc">
-              {{ activeTab === 'completed' ? '下载完成的任务将显示在这里' : '有新番更新时会自动开始下载' }}
+              {{ activeTab === 'completed' ? '下载完成的任务将显示在这里'
+                  : activeTab === 'failed' ? '下载失败的任务将显示在这里' : '有新番更新时会自动开始下载' }}
             </div>
           </div>
         </div>
@@ -80,6 +88,8 @@
                 class="torrent-card"
                 :class="`tone-${stateTone(torrentsInfo.state)}`">
               <div class="torrent-card-header">
+                <el-button type="danger" plain size="small" :disabled="deleting"
+                           @click="deleteTask(torrentsInfo)">删除任务</el-button>
                 <h4 class="torrent-name" :title="torrentsInfo.name">{{ torrentsInfo.name }}</h4>
                 <span class="torrent-state-pill" :class="`tone-${stateTone(torrentsInfo.state)}`">
                   <span class="torrent-state-dot"/>
@@ -121,6 +131,7 @@
 import {computed, onActivated, onDeactivated, onUnmounted, ref} from "vue";
 import * as http from "@/js/http.js";
 import {ArrowDown, Check, CircleCheck, Download, Sort, SortDown, SortUp} from "@element-plus/icons-vue";
+import {ElMessage, ElMessageBox} from "element-plus";
 import {formatSize} from "@/js/format.js";
 import PageHeaderView from "@/view/custom/PageHeaderView.vue";
 
@@ -137,6 +148,18 @@ const sortTypeList = [
     fun: (value) => value.sort((a, b) => a.name.localeCompare(b.name))
   },
   {
+    label: "开始时间",
+    value: "startTime",
+    fun: (value) => value.sort((a, b) => {
+      const aTime = Number(a.startTime) || 0
+      const bTime = Number(b.startTime) || 0
+      if (!aTime && !bTime) return 0
+      if (!aTime) return 1
+      if (!bTime) return -1
+      return aTime - bTime
+    })
+  },
+  {
     label: "进度",
     value: "progress",
     fun: (value) => value.sort((a, b) => b.progress - a.progress)
@@ -147,11 +170,16 @@ let polling = false
 let stopped = false
 
 const torrentsInfos = ref([])
+const deleting = ref(false)
+let listRequest = 0
 
 const completedInfos = computed(() => torrentsInfos.value.filter(isCompleted))
-const downloadingInfos = computed(() => torrentsInfos.value.filter(item => !isCompleted(item)))
-const activeTorrentsInfos = computed(() => activeTab.value === 'completed' ? completedInfos.value : downloadingInfos.value)
-const emptyDescription = computed(() => activeTab.value === 'completed' ? '当前无已完成任务' : '当前无下载中任务')
+const failedInfos = computed(() => torrentsInfos.value.filter(item => item.state === 'error'))
+const downloadingInfos = computed(() => torrentsInfos.value.filter(item => !isCompleted(item) && item.state !== 'error'))
+const activeTorrentsInfos = computed(() => activeTab.value === 'completed' ? completedInfos.value
+    : activeTab.value === 'failed' ? failedInfos.value : downloadingInfos.value)
+const emptyDescription = computed(() => activeTab.value === 'completed' ? '当前无已完成任务'
+    : activeTab.value === 'failed' ? '当前无失败任务' : '当前无下载中任务')
 const currentSortLabel = computed(() => sortTypeList.find(item => item.value === sortType.value)?.label || '名称')
 
 const isCompleted = item => item.state === 'stoppedUP'
@@ -180,12 +208,14 @@ const stateLabel = state => {
     stalledUP: '做种中',
     queuedUP: '等待做种',
     checkingUP: '校验做种',
-    stoppedUP: '已完成'
+    stoppedUP: '已完成',
+    error: '失败'
   }
   return map[state] || state || '未知'
 }
 
 const stateTone = state => {
+  if (state === 'error') return 'danger'
   if (['uploading', 'forcedUP', 'stalledUP', 'stoppedUP'].includes(state)) {
     return 'success'
   }
@@ -228,10 +258,58 @@ const sortInfos = (infos) => {
       continue
     }
     let sorted = fun([...infos])
-    return sortOrder.value === 'asc' ? sorted : sorted.reverse()
+    if (sortOrder.value === 'asc') return sorted
+    if (sortType.value === 'startTime') {
+      return sorted.filter(item => Number(item.startTime) > 0).reverse()
+          .concat(sorted.filter(item => !(Number(item.startTime) > 0)))
+    }
+    return sorted.reverse()
   }
   return infos;
 }
+
+const loadTasks = async () => {
+  const request = ++listRequest
+  const res = await http.torrentsInfos()
+  if (request === listRequest) {
+    torrentsInfos.value = sortInfos(res.data || [])
+  }
+}
+
+const removeTasks = async (ids, failedOnly, message) => {
+  if (deleting.value) return
+  deleting.value = true
+  try {
+    await ElMessageBox.confirm(message, '删除下载任务', {
+      type: 'warning', confirmButtonText: '删除任务', cancelButtonText: '取消'
+    })
+    const res = await http.deleteDownloadTasks(ids, failedOnly)
+    ++listRequest // Ignore a poll response started before deletion completed.
+    const {deleted, failed} = res.data
+    torrentsInfos.value = torrentsInfos.value.filter(item => !deleted.includes(taskKey(item)))
+    if (failed.length) {
+      ElMessage.warning(`已清理 ${deleted.length} 个任务，${failed.length} 个任务未删除，请刷新后重试`)
+    } else {
+      ElMessage.success(`已删除 ${deleted.length} 个任务，已下载文件保留`)
+    }
+    await loadTasks()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      // API errors are displayed by the shared HTTP client.
+      console.warn('删除下载任务未完成', error)
+    }
+  } finally {
+    deleting.value = false
+  }
+}
+
+const taskKey = item => item.id || item.hash
+
+const deleteTask = item => removeTasks([taskKey(item)], false,
+    `删除任务“${item.name}”？正在运行的任务会停止，已下载文件和暂存文件保留。`)
+
+const clearFailedTasks = () => removeTasks(failedInfos.value.map(taskKey), true,
+    `清理当前 ${failedInfos.value.length} 个失败任务？已下载文件和暂存文件保留；已恢复下载的任务会跳过。`)
 
 const startPolling = async () => {
   if (polling) {
@@ -240,9 +318,7 @@ const startPolling = async () => {
   polling = true
   while (!stopped) {
     try {
-      let res = await http.torrentsInfos()
-      let infos = await res.data
-      torrentsInfos.value = sortInfos(infos || [])
+      await loadTasks()
     } catch (_) {
     }
     await sleep(3000)
@@ -630,4 +706,13 @@ onUnmounted(pausePolling)
     gap: 8px;
   }
 }
+.torrent-card.tone-danger::before,
+.torrent-progress-fill.tone-danger {
+  background: var(--el-color-danger);
+}
+.torrent-state-pill.tone-danger {
+  color: var(--el-color-danger);
+  background: var(--el-color-danger-light-9);
+}
+
 </style>
