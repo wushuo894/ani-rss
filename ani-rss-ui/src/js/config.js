@@ -9,6 +9,7 @@ export let configData = {
     "downloadToolHost": "",
     "downloadToolUsername": "",
     "downloadToolPassword": "",
+    "downloadPluginParams": {},
     "qbUseDownloadPath": false,
     "ratioLimit": -2,
     "seedingTimeLimit": -2,

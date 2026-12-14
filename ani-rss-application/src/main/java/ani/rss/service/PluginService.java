@@ -50,6 +50,11 @@ public class PluginService {
     public static final String TYPE_NOTIFICATION = "notification";
 
     /**
+     * 已注册的下载器插件元信息表（key = 下载器实现类简单名）
+     */
+    private static final Map<String, PluginInfo> LOADED_DOWNLOAD_PLUGINS = new LinkedHashMap<>();
+
+    /**
      * 已注册的通知插件元信息表（key = 通知实现类简单名）
      */
     private static final Map<String, PluginInfo> LOADED_NOTIFICATION_PLUGINS = new LinkedHashMap<>();
@@ -125,6 +130,7 @@ public class PluginService {
         }
 
         // 1. 扫描并注册下载器插件（BaseDownload）
+        LOADED_DOWNLOAD_PLUGINS.clear();
         ClassScanner downloadScanner = new ClassScanner("ani.rss.download",
                 clazz -> BaseDownload.class.isAssignableFrom(clazz)
                         && !clazz.isInterface()
@@ -134,8 +140,11 @@ public class PluginService {
         for (Class<?> clazz : downloadScanner.scan()) {
             Object bean = ReflectUtil.newInstance(clazz);
             SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
-            SpringUtil.registerBean(clazz.getSimpleName(), bean);
-            log.info("注册下载器插件 {}", clazz.getSimpleName());
+            String beanName = clazz.getSimpleName();
+            SpringUtil.registerBean(beanName, bean);
+            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName, TYPE_DOWNLOAD);
+            LOADED_DOWNLOAD_PLUGINS.put(beanName, meta);
+            log.info("注册下载器插件 {} ({})", meta.getName(), beanName);
         }
 
         // 2. 扫描并注册通知插件（BaseNotification）
@@ -151,10 +160,17 @@ public class PluginService {
             SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
             String beanName = clazz.getSimpleName();
             SpringUtil.registerBean(beanName, bean);
-            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName);
+            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName, TYPE_NOTIFICATION);
             LOADED_NOTIFICATION_PLUGINS.put(beanName, meta);
             log.info("注册通知插件 {} ({})", meta.getName(), beanName);
         }
+    }
+
+    /**
+     * 获取已加载的全部下载器插件元信息（供前端动态渲染插件参数表单）
+     */
+    public static List<PluginInfo> listLoadedDownloadPlugins() {
+        return new ArrayList<>(LOADED_DOWNLOAD_PLUGINS.values());
     }
 
     /**
@@ -179,7 +195,8 @@ public class PluginService {
                 .orElse(null);
     }
 
-    private static PluginInfo resolveClassPluginInfo(Class<?> clazz, Map<String, LoadedPluginJar> jarByPath, String beanName) {
+    private static PluginInfo resolveClassPluginInfo(Class<?> clazz, Map<String, LoadedPluginJar> jarByPath,
+                                                     String beanName, String type) {
         PluginInfo sourceInfo = null;
         try {
             if (Objects.nonNull(clazz.getProtectionDomain())
@@ -199,13 +216,13 @@ public class PluginService {
                     .setDescription(sourceInfo.getDescription())
                     .setVersion(sourceInfo.getVersion())
                     .setFilename(sourceInfo.getFilename())
-                    .setType(TYPE_NOTIFICATION)
+                    .setType(type)
                     .setParams(sourceInfo.getParams());
         } else {
             meta.setName(beanName)
-                    .setType(TYPE_NOTIFICATION);
+                    .setType(type);
         }
-        // id 固定设为实现类名，便于 NotificationConfig.pluginName 精准绑定
+        // id 固定设为实现类名，便于下载器 downloadToolType / 通知 NotificationConfig.pluginName 精准绑定
         meta.setId(beanName);
         return meta;
     }

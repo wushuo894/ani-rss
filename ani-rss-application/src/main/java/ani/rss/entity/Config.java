@@ -10,6 +10,7 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 import java.net.Proxy;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 设置
@@ -74,6 +75,12 @@ public class Config implements Serializable {
      */
     @Schema(description = "下载工具密码")
     private String downloadToolPassword;
+
+    /**
+     * 下载插件自定义参数
+     */
+    @Schema(description = "下载插件自定义参数")
+    private Map<String, Object> downloadPluginParams;
 
     /**
      * qb下载时，使用qb自身的保存路径配置(未下载完成的使用临时目录，复制种子文件)

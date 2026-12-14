@@ -6,6 +6,7 @@ import ani.rss.entity.*;
 import ani.rss.entity.web.ContentType;
 import ani.rss.entity.web.Result;
 import ani.rss.service.ConfigService;
+import ani.rss.service.PluginService;
 import ani.rss.util.other.ConfigUtil;
 import ani.rss.util.other.TorrentUtil;
 import cn.hutool.core.util.StrUtil;
@@ -71,6 +72,13 @@ public class ConfigController extends BaseController {
     @PostMapping("/downloadTools")
     public Result<List<String>> downloadTools() {
         return Result.success(TorrentUtil.listDownloadTools());
+    }
+
+    @Auth
+    @Operation(summary = "已加载的下载器插件列表")
+    @PostMapping("/downloadPlugins")
+    public Result<List<PluginInfo>> downloadPlugins() {
+        return Result.success(PluginService.listLoadedDownloadPlugins());
     }
 
     @Auth

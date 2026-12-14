@@ -18,10 +18,7 @@ import cn.hutool.system.SystemUtil;
 import java.io.File;
 import java.net.Proxy;
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * 全局配置默认值工厂，提供首次启动及加载配置前的初始化基准。
@@ -144,6 +141,7 @@ public class DefaultConfigFactory {
                 .setDownloadRetry(3)
                 .setDownloadToolUsername(downloadToolUsername)
                 .setDownloadToolPassword(downloadToolPassword)
+                .setDownloadPluginParams(new LinkedHashMap<>())
                 .setQbUseDownloadPath(false)
                 .setQbContentLayout("Original")
                 .setRatioLimit(-2)

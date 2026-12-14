@@ -297,6 +297,12 @@ export let clearCache = () => api.post('api/clearCache')
 export let downloadTools = () => api.post('api/downloadTools')
 
 /**
+ * 获取已加载的下载器插件元信息列表
+ * @returns {Promise<unknown>}
+ */
+export let downloadPlugins = () => api.post('api/downloadPlugins')
+
+/**
  * 获取插件源与本地已安装插件列表
  * @param refresh 是否强制刷新远程插件源缓存
  * @returns {Promise<unknown>}
