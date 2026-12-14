@@ -20,7 +20,7 @@ class CompletionDispatchTest {
         var ani=new Ani().setTitle("Student E03").setMessage(true);
         var sender=mock(MailNotification.class);var done=new CountDownLatch(1);
         when(sender.send(any(),any(),eq("done"),eq(NotificationStatusEnum.DOWNLOAD_END))).thenReturn(false,true);
-        try(var reflect=mockStatic(ReflectUtil.class);var configs=mockStatic(ConfigUtil.class)) {
+        try(var configs=mockStatic(ConfigUtil.class);var reflect=mockStatic(ReflectUtil.class)) {
             configs.when(ConfigUtil::getConfigDir).thenReturn(directory.toFile());
             reflect.when(()->ReflectUtil.newInstance(MailNotification.class)).thenReturn(sender);
             NotificationUtil.sendCompletion(config,ani,"done","test-task",()->{done.countDown();return true;});
