@@ -15,6 +15,16 @@
             clearable
             placeholder="搜索主题名称、作者、描述或标签…"
             prefix-icon="Search"/>
+        <el-select
+            v-model="sortMode"
+            class="theme-sort-select"
+            aria-label="主题排序方式">
+          <template #prefix>
+            <el-icon><Sort/></el-icon>
+          </template>
+          <el-option label="默认" value="default"/>
+          <el-option label="名称" value="name"/>
+        </el-select>
         <el-button
             :loading="refreshing"
             :disabled="loading"
@@ -114,8 +124,8 @@
 </template>
 
 <script setup>
-import {computed, ref} from "vue";
-import {Check} from "@element-plus/icons-vue";
+import {computed, ref, watch} from "vue";
+import {Check, Sort} from "@element-plus/icons-vue";
 import {ElMessage} from "element-plus";
 import * as http from "@/js/http.js";
 
@@ -146,10 +156,19 @@ const dialogVisible = ref(false)
 const loading = ref(false)
 const refreshing = ref(false)
 const loaded = ref(false)
+const THEME_SORT_KEY = 'ani-rss-theme-sort'
 const keyword = ref('')
 const selectedTag = ref('')
+const sortMode = ref(localStorage.getItem(THEME_SORT_KEY) === 'name' ? 'name' : 'default')
 const tags = ref([])
 const themeList = ref([])
+
+watch(sortMode, val => {
+  try {
+    localStorage.setItem(THEME_SORT_KEY, val)
+  } catch (_) {
+  }
+})
 
 const currentUrl = computed(() => props.modelValue?.url || '')
 
@@ -172,7 +191,7 @@ const filteredThemes = computed(() => {
   const tag = selectedTag.value
   const all = [DEFAULT_THEME, ...themeList.value]
 
-  return all.filter(item => {
+  const result = all.filter(item => {
     const isDefault = !item.url
     if (tag && !isDefault && !(item.tags || []).includes(tag)) {
       return false
@@ -190,6 +209,23 @@ const filteredThemes = computed(() => {
       ...(item.tags || [])
     ].join(' ').toLowerCase()
     return haystack.includes(kw)
+  })
+
+  if (sortMode.value !== 'name') {
+    return result
+  }
+
+  // 按名称排序时保持内置“默认”主题置顶，其余主题按中英文自然顺序排列
+  return [...result].sort((a, b) => {
+    const aDefault = !a.url
+    const bDefault = !b.url
+    if (aDefault !== bDefault) {
+      return aDefault ? -1 : 1
+    }
+    return String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN', {
+      numeric: true,
+      sensitivity: 'base'
+    })
   })
 })
 
@@ -253,6 +289,11 @@ defineExpose({
 .theme-search {
   flex: 1;
   min-width: 0;
+}
+
+.theme-sort-select {
+  width: 108px;
+  flex-shrink: 0;
 }
 
 .theme-refresh-btn {

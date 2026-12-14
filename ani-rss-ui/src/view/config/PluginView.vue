@@ -56,15 +56,27 @@
     </div>
 
     <div class="plugin-toolbar">
-      <el-input
-          v-model.trim="keyword"
-          clearable
-          class="plugin-search-input"
-          placeholder="搜索插件名称、简介或作者...">
-        <template #prefix>
-          <el-icon><Search/></el-icon>
-        </template>
-      </el-input>
+      <div class="plugin-search-group">
+        <el-input
+            v-model.trim="keyword"
+            clearable
+            class="plugin-search-input"
+            placeholder="搜索插件名称、简介或作者...">
+          <template #prefix>
+            <el-icon><Search/></el-icon>
+          </template>
+        </el-input>
+        <el-select
+            v-model="sortMode"
+            class="plugin-sort-select"
+            aria-label="插件排序方式">
+          <template #prefix>
+            <el-icon><Sort/></el-icon>
+          </template>
+          <el-option label="默认" value="default"/>
+          <el-option label="名称" value="name"/>
+        </el-select>
+      </div>
 
       <div class="plugin-filter-chips">
         <button
@@ -197,9 +209,9 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {Bell, Box, Download, Link, Monitor, Search, WarningFilled} from "@element-plus/icons-vue";
+import {Bell, Box, Download, Link, Monitor, Search, Sort, WarningFilled} from "@element-plus/icons-vue";
 import {authorization} from "@/js/global.js";
 import UploadView from "@/view/custom/UploadView.vue";
 import * as http from "@/js/http.js";
@@ -209,8 +221,17 @@ const updatingAll = ref(false)
 const restarting = ref(false)
 const needRestart = ref(false)
 const operatingKey = ref('')
+const PLUGIN_SORT_KEY = 'ani-rss-plugin-sort'
 const keyword = ref('')
 const activeFilter = ref('all')
+const sortMode = ref(localStorage.getItem(PLUGIN_SORT_KEY) === 'name' ? 'name' : 'default')
+
+watch(sortMode, val => {
+  try {
+    localStorage.setItem(PLUGIN_SORT_KEY, val)
+  } catch (_) {
+  }
+})
 
 const currentAniVersion = ref('')
 const sourceTags = ref([])
@@ -238,7 +259,7 @@ const filterChips = computed(() => {
 
 const filteredPlugins = computed(() => {
   const q = keyword.value.toLowerCase()
-  return pluginList.value.filter(item => {
+  const result = pluginList.value.filter(item => {
     if (activeFilter.value === '__installed__' && !item.installed) {
       return false
     }
@@ -257,6 +278,22 @@ const filteredPlugins = computed(() => {
     return [item.name, item.description, item.author, item.id, item.filename]
         .filter(Boolean)
         .some(text => String(text).toLowerCase().includes(q))
+  })
+
+  // 已安装的插件始终优先显示在前面；组内按当前排序方式（默认源顺序或名称自然顺序）排列
+  return [...result].sort((a, b) => {
+    const aInstalled = Boolean(a.installed)
+    const bInstalled = Boolean(b.installed)
+    if (aInstalled !== bInstalled) {
+      return aInstalled ? -1 : 1
+    }
+    if (sortMode.value !== 'name') {
+      return 0
+    }
+    return String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''), 'zh-CN', {
+      numeric: true,
+      sensitivity: 'base'
+    })
   })
 })
 
@@ -540,9 +577,21 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
-.plugin-search-input {
-  width: 260px;
+.plugin-search-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   max-width: 100%;
+}
+
+.plugin-search-input {
+  width: 240px;
+  max-width: 100%;
+}
+
+.plugin-sort-select {
+  width: 108px;
+  flex-shrink: 0;
 }
 
 .plugin-filter-chips {
