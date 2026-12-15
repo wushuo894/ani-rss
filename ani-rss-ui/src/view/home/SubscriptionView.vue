@@ -395,16 +395,31 @@ onMounted(() => {
 }
 
 @media (max-width: 560px) {
-  .subscription-search,
-  .subscription-select,
-  .subscription-status-pills {
+  .subscription-filters {
+    gap: 6px;
+  }
+
+  .subscription-search {
     width: 100%;
     flex: 1 1 100%;
   }
 
+  .subscription-select {
+    flex: 0 0 112px;
+    width: 112px;
+    min-width: 0;
+  }
+
   .subscription-status-pills {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .status-pill-btn {
+    padding: 0 6px;
   }
 
   .subscription-actions {
