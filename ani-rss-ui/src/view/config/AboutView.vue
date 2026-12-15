@@ -305,6 +305,7 @@ import 'markdown-it-github-alerts/styles/github-base.css'
 
 import {authorization} from "@/js/global.js";
 import * as http from "@/js/http.js";
+import {restartService, runAndWaitForRestart} from "@/js/restart.js";
 
 const props = defineProps(['config', 'active'])
 
@@ -323,45 +324,33 @@ md.use(MarkdownItGitHubAlerts)
 
 const actionLoading = ref(false)
 
-const stop = (status) => {
+const stop = async (status) => {
   actionLoading.value = true
-  http.stop(status)
-      .then(res => {
-        ElMessage.success(res.message)
-        setTimeout(() => {
-          authorization.value = ''
-          location.reload()
-        }, 5000)
+  try {
+    // 重启走统一等待与刷新流程，关闭服务仅提示不刷新
+    if (status === 0) {
+      await restartService({
+        text: '正在重启 ANI-RSS，等待服务恢复…'
       })
-      .finally(() => {
-        actionLoading.value = false
-      })
+      return
+    }
+    const res = await http.stop(status)
+    ElMessage.success(res.message)
+  } finally {
+    actionLoading.value = false
+  }
 }
 
 const update = async () => {
-  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
   actionLoading.value = true
-  http.update()
-      .then(async res => {
-        ElMessage.success(res.message)
-        for (let i = 0; i < 24; i++) {
-          await sleep(5000)
-          try {
-            const pingRes = await http.ping()
-            if (pingRes.code === 200) {
-              authorization.value = ''
-              location.reload()
-              return
-            }
-          } catch {
-          }
-        }
-        ElMessage.error("重启时遇到错误")
-      })
-      .finally(() => {
-        actionLoading.value = false
-      })
+  try {
+    await runAndWaitForRestart(() => http.update(), {
+      text: '更新完成，正在等待 ANI-RSS 重启恢复…',
+      shouldWait: (res) => !res?.message?.startsWith('更新失败')
+    })
+  } finally {
+    actionLoading.value = false
+  }
 }
 
 const about = ref({

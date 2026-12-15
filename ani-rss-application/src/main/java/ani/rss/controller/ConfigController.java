@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @RestController
@@ -95,10 +96,15 @@ public class ConfigController extends BaseController {
         return Result.error("登录失败");
     }
 
+    /**
+     * 当前 JVM 进程实例标识（用于前端重启等待时准确区分新旧进程）
+     */
+    private static final String INSTANCE_ID = UUID.randomUUID().toString();
+
     @Operation(summary = "存活测试")
     @RequestMapping("/ping")
-    public Result<Void> ping() {
-        return Result.success();
+    public Result<String> ping() {
+        return Result.success(INSTANCE_ID);
     }
 
     @Operation(summary = "自定义JS")

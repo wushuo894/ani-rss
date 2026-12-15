@@ -216,6 +216,7 @@ import {Bell, Box, Download, Link, Monitor, Search, Sort, WarningFilled} from "@
 import {authorization} from "@/js/global.js";
 import UploadView from "@/view/custom/UploadView.vue";
 import * as http from "@/js/http.js";
+import {restartService} from "@/js/restart.js";
 
 const loading = ref(true)
 const updatingAll = ref(false)
@@ -449,19 +450,15 @@ const confirmRestart = () => {
         cancelButtonText: '稍后手动重启',
         type: 'warning'
       }
-  ).then(() => {
+  ).then(async () => {
     restarting.value = true
-    return http.stop(0)
-        .then(res => {
-          ElMessage.success(res.message || '正在重启服务...')
-          setTimeout(() => {
-            authorization.value = ''
-            location.reload()
-          }, 5000)
-        })
-        .finally(() => {
-          restarting.value = false
-        })
+    try {
+      await restartService({
+        text: '正在重启 ANI-RSS 以加载插件变更…'
+      })
+    } finally {
+      restarting.value = false
+    }
   }).catch(() => {})
 }
 
