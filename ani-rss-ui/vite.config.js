@@ -87,13 +87,6 @@ export default defineConfig({
                     return `assets/[name]-[hash].js`;
                 }
             }
-        },
-        minify: 'terser',
-        terserOptions: {
-            compress: {
-                drop_console: false,
-                drop_debugger: true,
-            }
         }
     }
 })
