@@ -20,10 +20,13 @@ import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.lang.ClassScanner;
 import cn.hutool.core.lang.JarClassLoader;
+import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import jakarta.annotation.Nullable;
+import lombok.Cleanup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,7 +35,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Modifier;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -48,6 +50,9 @@ public class PluginService {
     public static final String TYPE_DOWNLOAD = "download";
     public static final String TYPE_WEBUI = "webui";
     public static final String TYPE_NOTIFICATION = "notification";
+
+    private static final String PLUGIN_MANIFEST = "plugin.json";
+    private static final Set<String> VALID_TYPES = Set.of(TYPE_DOWNLOAD, TYPE_WEBUI, TYPE_NOTIFICATION);
 
     /**
      * 已注册的下载器插件元信息表（key = 下载器实现类简单名）
@@ -70,20 +75,22 @@ public class PluginService {
     }
 
     /**
-     * 插件 JAR 扫描结果（单次打开 ZipFile 同时提取 plugin.json 与 WebUI 资源标记）
+     * 插件 JAR 扫描结果（包含已校验通过的 plugin.json 元信息与 WebUI 标记）
      */
     private record LoadedPluginJar(File jarFile, PluginInfo info, boolean hasWebUI) {
     }
 
     /**
-     * 读取插件 JAR 根目录中的 plugin.json 元信息
+     * 读取并校验插件 JAR 根目录中的 plugin.json 元信息（无效时返回 null）
      */
-    public static PluginInfo readPluginInfo(File jarFile) {
-        return inspectJar(jarFile).info();
+    @Nullable
+    public static PluginInfo readPluginInfo(@Nullable File jarFile) {
+        LoadedPluginJar plugin = inspectJar(jarFile);
+        return Objects.nonNull(plugin) ? plugin.info() : null;
     }
 
     /**
-     * 扫描 plugins 目录下兼容当前版本的 WebUI 插件（JAR 内包含 META-INF/resources/）
+     * 扫描 plugins 目录下兼容当前版本的 WebUI 插件
      *
      * @return Spring MVC 可直接挂载的 jar:file:.../META-INF/resources/ 资源路径列表
      */
@@ -94,9 +101,7 @@ public class PluginService {
                 continue;
             }
             locations.add("jar:" + plugin.jarFile().toURI() + "!/META-INF/resources/");
-            log.info("加载 WebUI 插件 {} ({})",
-                    displayName(plugin),
-                    plugin.jarFile().getName());
+            log.info("加载 WebUI 插件 {} ({})", plugin.info().getName(), plugin.jarFile().getName());
         }
         return locations;
     }
@@ -107,62 +112,58 @@ public class PluginService {
     public static void loadPlugins() {
         List<LoadedPluginJar> runtimePlugins = listCompatiblePluginJars(true)
                 .stream()
-                .filter(PluginService::isRuntimePlugin)
+                .filter(plugin -> !plugin.hasWebUI())
                 .toList();
         if (CollUtil.isEmpty(runtimePlugins)) {
             return;
         }
 
-        // 使用独立 JarClassLoader 加载外部插件（兼容 JDK 25，避免强转 AppClassLoader）
+        // 使用独立 JarClassLoader 加载外部插件（兼容 JDK 25，避免强转 AppClassLoader；运行期需保持打开）
         JarClassLoader classLoader = new JarClassLoader();
         Map<String, LoadedPluginJar> jarByPath = new LinkedHashMap<>();
         for (LoadedPluginJar plugin : runtimePlugins) {
             classLoader.addJar(plugin.jarFile());
             jarByPath.put(plugin.jarFile().toPath().toAbsolutePath().normalize().toString(), plugin);
-            if (Objects.nonNull(plugin.info())) {
-                log.info("已装载插件 {} v{} ({})",
-                        displayName(plugin),
-                        StrUtil.blankToDefault(plugin.info().getVersion(), "unknown"),
-                        plugin.jarFile().getName());
-            } else {
-                log.warn("插件 {} 缺少 plugin.json，已按兼容模式装载", plugin.jarFile().getName());
-            }
+            log.info("已装载插件 {} v{} ({})",
+                    plugin.info().getName(),
+                    plugin.info().getVersion(),
+                    plugin.jarFile().getName());
         }
 
         // 1. 扫描并注册下载器插件（BaseDownload）
-        LOADED_DOWNLOAD_PLUGINS.clear();
-        ClassScanner downloadScanner = new ClassScanner("ani.rss.download",
-                clazz -> BaseDownload.class.isAssignableFrom(clazz)
-                        && !clazz.isInterface()
-                        && !Modifier.isAbstract(clazz.getModifiers())
-                        && clazz.getClassLoader() == classLoader);
-        downloadScanner.setClassLoader(classLoader);
-        for (Class<?> clazz : downloadScanner.scan()) {
-            Object bean = ReflectUtil.newInstance(clazz);
-            SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
-            String beanName = clazz.getSimpleName();
-            SpringUtil.registerBean(beanName, bean);
-            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName, TYPE_DOWNLOAD);
-            LOADED_DOWNLOAD_PLUGINS.put(beanName, meta);
-            log.info("注册下载器插件 {} ({})", meta.getName(), beanName);
-        }
+        registerPlugins(classLoader, jarByPath, "ani.rss.download",
+                BaseDownload.class, TYPE_DOWNLOAD, "下载器", LOADED_DOWNLOAD_PLUGINS);
 
         // 2. 扫描并注册通知插件（BaseNotification）
-        LOADED_NOTIFICATION_PLUGINS.clear();
-        ClassScanner notificationScanner = new ClassScanner("ani.rss.notification",
-                clazz -> BaseNotification.class.isAssignableFrom(clazz)
+        registerPlugins(classLoader, jarByPath, "ani.rss.notification",
+                BaseNotification.class, TYPE_NOTIFICATION, "通知", LOADED_NOTIFICATION_PLUGINS);
+    }
+
+    /**
+     * 扫描指定包下的插件实现类并注册为 Spring Bean
+     */
+    private static void registerPlugins(JarClassLoader classLoader,
+                                        Map<String, LoadedPluginJar> jarByPath,
+                                        String basePackage,
+                                        Class<?> baseType,
+                                        String pluginType,
+                                        String label,
+                                        Map<String, PluginInfo> registry) {
+        registry.clear();
+        ClassScanner scanner = new ClassScanner(basePackage,
+                clazz -> baseType.isAssignableFrom(clazz)
                         && !clazz.isInterface()
                         && !Modifier.isAbstract(clazz.getModifiers())
                         && clazz.getClassLoader() == classLoader);
-        notificationScanner.setClassLoader(classLoader);
-        for (Class<?> clazz : notificationScanner.scan()) {
+        scanner.setClassLoader(classLoader);
+        for (Class<?> clazz : scanner.scan()) {
             Object bean = ReflectUtil.newInstance(clazz);
             SpringUtil.getConfigurableBeanFactory().autowireBean(bean);
             String beanName = clazz.getSimpleName();
             SpringUtil.registerBean(beanName, bean);
-            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName, TYPE_NOTIFICATION);
-            LOADED_NOTIFICATION_PLUGINS.put(beanName, meta);
-            log.info("注册通知插件 {} ({})", meta.getName(), beanName);
+            PluginInfo meta = resolveClassPluginInfo(clazz, jarByPath, beanName, pluginType);
+            registry.put(beanName, meta);
+            log.info("注册{}插件 {} ({})", label, meta.getName(), beanName);
         }
     }
 
@@ -183,7 +184,8 @@ public class PluginService {
     /**
      * 按名称获取已注册的通知插件 Bean
      */
-    public static BaseNotification getNotificationPlugin(String pluginName) {
+    @Nullable
+    public static BaseNotification getNotificationPlugin(@Nullable String pluginName) {
         if (StrUtil.isBlank(pluginName)) {
             return null;
         }
@@ -212,7 +214,7 @@ public class PluginService {
         }
         PluginInfo meta = new PluginInfo();
         if (Objects.nonNull(sourceInfo)) {
-            meta.setName(StrUtil.blankToDefault(sourceInfo.getName(), beanName))
+            meta.setName(sourceInfo.getName())
                     .setDescription(sourceInfo.getDescription())
                     .setVersion(sourceInfo.getVersion())
                     .setFilename(sourceInfo.getFilename())
@@ -239,7 +241,7 @@ public class PluginService {
     }
 
     /**
-     * 扫描并过滤出满足当前 ani-rss 最低版本要求的插件 JAR 列表
+     * 扫描并过滤出包含有效 plugin.json 且满足当前 ani-rss 最低版本要求的插件 JAR 列表
      */
     private static List<LoadedPluginJar> listCompatiblePluginJars(boolean logSkipped) {
         List<File> jarFiles = listPluginJars();
@@ -247,17 +249,19 @@ public class PluginService {
             return Collections.emptyList();
         }
 
-        String currentVersion = resolveCurrentVersion();
+        String currentVersion = MavenUtils.getVersion();
         List<LoadedPluginJar> result = new ArrayList<>();
         for (File jarFile : jarFiles) {
             LoadedPluginJar plugin = inspectJar(jarFile);
+            if (Objects.isNull(plugin)) {
+                continue;
+            }
             PluginInfo info = plugin.info();
-            if (Objects.nonNull(info) && StrUtil.isNotBlank(currentVersion)
-                    && !isCompatible(currentVersion, info.getMinVersion())) {
+            if (StrUtil.isNotBlank(currentVersion) && !isCompatible(currentVersion, info.getMinVersion())) {
                 if (logSkipped) {
                     log.warn("跳过插件 {} ({}): 需要 ani-rss >= {}, 当前版本 {}",
-                            displayName(plugin),
-                            StrUtil.blankToDefault(info.getVersion(), "unknown"),
+                            info.getName(),
+                            info.getVersion(),
                             info.getMinVersion(),
                             currentVersion);
                 }
@@ -269,62 +273,72 @@ public class PluginService {
     }
 
     /**
-     * 单次打开 ZipFile，读取 plugin.json 并按 type 检测是否包含 WebUI 静态资源
+     * 读取并统一校验插件 JAR 内的 plugin.json（包含存在性、必填字段与字段规范化）
      */
-    private static LoadedPluginJar inspectJar(File jarFile) {
+    @Nullable
+    private static LoadedPluginJar inspectJar(@Nullable File jarFile) {
         if (Objects.isNull(jarFile) || !jarFile.isFile()) {
-            return new LoadedPluginJar(jarFile, null, false);
+            return null;
         }
-        PluginInfo info = null;
-        boolean hasWebUI = false;
-        try (ZipFile zipFile = new ZipFile(jarFile)) {
-            ZipEntry manifest = zipFile.getEntry("plugin.json");
-            if (Objects.nonNull(manifest)) {
-                try (InputStream in = zipFile.getInputStream(manifest)) {
-                    info = GsonStatic.fromJson(IoUtil.read(in, StandardCharsets.UTF_8), PluginInfo.class);
-                }
+        try {
+            @Cleanup
+            ZipFile zipFile = new ZipFile(jarFile);
+            ZipEntry manifest = zipFile.getEntry(PLUGIN_MANIFEST);
+            if (Objects.isNull(manifest)) {
+                log.warn("忽略插件 {}: 缺少 {}", jarFile.getName(), PLUGIN_MANIFEST);
+                return null;
             }
-            // 仅 webui 类型或未声明 type 的兼容包才扫描静态资源目录，避免下载器 JAR 无谓遍历 ZipEntry
-            String type = Objects.nonNull(info) ? StrUtil.trim(info.getType()) : "";
-            if (StrUtil.isBlank(type) || TYPE_WEBUI.equalsIgnoreCase(type)) {
-                Enumeration<? extends ZipEntry> entries = zipFile.entries();
-                while (entries.hasMoreElements()) {
-                    ZipEntry entry = entries.nextElement();
-                    if (!entry.isDirectory() && entry.getName().startsWith("META-INF/resources/")) {
-                        hasWebUI = true;
-                        break;
-                    }
-                }
+
+            @Cleanup
+            InputStream in = zipFile.getInputStream(manifest);
+            PluginInfo info = GsonStatic.fromJson(IoUtil.readUtf8(in), PluginInfo.class);
+            if (!validateAndNormalizePluginInfo(info, jarFile)) {
+                return null;
             }
+
+            boolean hasWebUI = TYPE_WEBUI.equals(info.getType());
+            return new LoadedPluginJar(jarFile, info, hasWebUI);
         } catch (Exception e) {
             log.warn("解析插件 {} 失败: {}", jarFile.getName(), e.getMessage());
+            return null;
         }
-        return new LoadedPluginJar(jarFile, info, hasWebUI);
     }
 
     /**
-     * 判断是否为需要进入 JarClassLoader 扫描的后端扩展插件（下载器 / 通知渠道，排除纯 webui 插件）
+     * 统一校验 plugin.json 必填字段并规范化默认值
      */
-    private static boolean isRuntimePlugin(LoadedPluginJar plugin) {
-        String type = Objects.nonNull(plugin.info()) ? StrUtil.trim(plugin.info().getType()) : "";
-        if (StrUtil.isBlank(type)) {
-            return true;
+    private static boolean validateAndNormalizePluginInfo(@Nullable PluginInfo info, File jarFile) {
+        if (Objects.isNull(info)) {
+            log.warn("忽略插件 {}: {} 内容为空", jarFile.getName(), PLUGIN_MANIFEST);
+            return false;
         }
-        return TYPE_DOWNLOAD.equalsIgnoreCase(type) || TYPE_NOTIFICATION.equalsIgnoreCase(type);
-    }
-
-    private static String displayName(LoadedPluginJar plugin) {
-        return Objects.nonNull(plugin.info())
-                ? StrUtil.blankToDefault(plugin.info().getName(), plugin.jarFile().getName())
-                : plugin.jarFile().getName();
-    }
-
-    private static String resolveCurrentVersion() {
-        try {
-            return MavenUtils.getVersion();
-        } catch (Exception e) {
-            return "";
+        String name = StrUtil.trim(info.getName());
+        String version = StrUtil.trim(info.getVersion());
+        String type = StrUtil.trimToEmpty(info.getType()).toLowerCase(Locale.ROOT);
+        if (StrUtil.isBlank(name)) {
+            log.warn("忽略插件 {}: {} 缺少 name", jarFile.getName(), PLUGIN_MANIFEST);
+            return false;
         }
+        if (StrUtil.isBlank(version)) {
+            log.warn("忽略插件 {}: {} 缺少 version", jarFile.getName(), PLUGIN_MANIFEST);
+            return false;
+        }
+        if (!VALID_TYPES.contains(type)) {
+            log.warn("忽略插件 {}: {} 的 type({}) 无效，仅支持 {}", jarFile.getName(), PLUGIN_MANIFEST, type, VALID_TYPES);
+            return false;
+        }
+
+        info.setName(name)
+                .setVersion(version)
+                .setType(type)
+                .setMinVersion(StrUtil.trim(info.getMinVersion()));
+        if (StrUtil.isBlank(info.getId())) {
+            info.setId(FileUtil.mainName(jarFile));
+        }
+        if (StrUtil.isBlank(info.getFilename())) {
+            info.setFilename(jarFile.getName());
+        }
+        return true;
     }
 
     /**
@@ -333,8 +347,8 @@ public class PluginService {
      * @param refresh 是否强制刷新远程插件源缓存
      * @return 插件源及合并后的插件列表
      */
-    public PluginSource list(Boolean refresh) {
-        PluginSource source = fetchRemoteSource(Boolean.TRUE.equals(refresh));
+    public PluginSource list(@Nullable Boolean refresh) {
+        PluginSource source = fetchRemoteSource(BooleanUtil.isTrue(refresh));
         String currentAniVersion = MavenUtils.getVersion();
         Map<String, PluginInfo> localMap = scanLocalPlugins();
 
@@ -343,20 +357,16 @@ public class PluginService {
         Set<String> matchedFilenames = new HashSet<>();
 
         for (PluginInfo remote : CollUtil.emptyIfNull(source.getPlugins())) {
-            if (Objects.isNull(remote)) {
-                continue;
-            }
-            String filename = StrUtil.nullToEmpty(remote.getFilename());
+            String filename = remote.getFilename();
             PluginInfo local = localMap.get(filename);
             boolean installed = Objects.nonNull(local);
-            String installedVersion = installed ? StrUtil.blankToDefault(local.getVersion(), "") : "";
+            String installedVersion = installed ? local.getVersion() : "";
             boolean hasUpdate = installed
                     && StrUtil.isNotBlank(remote.getVersion())
-                    && (StrUtil.isBlank(installedVersion)
-                    || VersionComparator.INSTANCE.compare(remote.getVersion(), installedVersion) > 0);
+                    && VersionComparator.INSTANCE.compare(remote.getVersion(), installedVersion) > 0;
             boolean compatible = isCompatible(currentAniVersion, remote.getMinVersion());
 
-            if (installed && StrUtil.isBlank(remote.getType()) && StrUtil.isNotBlank(local.getType())) {
+            if (installed && StrUtil.isBlank(remote.getType())) {
                 remote.setType(local.getType());
             }
             remote.setInstalled(installed)
@@ -377,7 +387,7 @@ public class PluginService {
             }
             PluginInfo local = entry.getValue();
             local.setInstalled(true)
-                    .setInstalledVersion(StrUtil.blankToDefault(local.getVersion(), ""))
+                    .setInstalledVersion(local.getVersion())
                     .setHasUpdate(false)
                     .setCompatible(isCompatible(currentAniVersion, local.getMinVersion()));
             if (CollUtil.isEmpty(local.getTags())) {
@@ -393,7 +403,7 @@ public class PluginService {
     }
 
     /**
-     * 安装或更新插件（从 GitHub Release 拉取并校验大小与 SHA-256）
+     * 安装或更新插件（从 GitHub Release 拉取并校验大小、SHA-256 与 plugin.json）
      */
     public void install(PluginInfo plugin) {
         Objects.requireNonNull(plugin, "插件信息不能为空");
@@ -435,11 +445,14 @@ public class PluginService {
                         }
                     });
 
+            LoadedPluginJar inspected = inspectJar(tempFile);
+            Assert.notNull(inspected, "无效的插件文件：{} 缺失或字段不合法", PLUGIN_MANIFEST);
+
             File pluginsDir = getPluginsDir();
             FileUtil.mkdir(pluginsDir);
             File targetFile = new File(pluginsDir, filename);
             FileUtil.move(tempFile, targetFile, true);
-            replaceOtherWebUIPluginsIfNeeded(targetFile, plugin.getType());
+            replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, inspected.info(), inspected.hasWebUI()));
             log.info("插件 {} 安装/更新完成，重启后生效", filename);
         } finally {
             FileUtil.del(tempFile);
@@ -456,9 +469,9 @@ public class PluginService {
         List<PluginInfo> targets = CollUtil.emptyIfNull(source.getPlugins())
                 .stream()
                 .filter(Objects::nonNull)
-                .filter(p -> Boolean.TRUE.equals(p.getInstalled())
-                        && Boolean.TRUE.equals(p.getHasUpdate())
-                        && Boolean.TRUE.equals(p.getCompatible())
+                .filter(p -> BooleanUtil.isTrue(p.getInstalled())
+                        && BooleanUtil.isTrue(p.getHasUpdate())
+                        && BooleanUtil.isTrue(p.getCompatible())
                         && StrUtil.isNotBlank(p.getOwner())
                         && StrUtil.isNotBlank(p.getRepo())
                         && StrUtil.isNotBlank(p.getFilename()))
@@ -485,7 +498,7 @@ public class PluginService {
     }
 
     /**
-     * 上传本地插件 JAR 到 plugins 目录
+     * 上传本地插件 JAR 到 plugins 目录（必须为合法 JAR 且包含有效的 plugin.json）
      */
     public void upload(MultipartFile file) {
         Objects.requireNonNull(file, "请选择插件文件");
@@ -494,30 +507,27 @@ public class PluginService {
 
         File tempFile = FileUtil.createTempFile("ani-rss-plugin-upload-", ".jar", true);
         try {
-            try (InputStream in = file.getInputStream()) {
+            try {
+                @Cleanup
+                InputStream in = file.getInputStream();
                 FileUtil.writeFromStream(in, tempFile, true);
             } catch (Exception e) {
                 throw new IllegalArgumentException("上传插件失败: " + e.getMessage());
             }
 
-            // 校验为有效 JAR 且若声明了 minVersion 需满足当前版本要求
-            try (ZipFile ignored = new ZipFile(tempFile)) {
-            } catch (Exception e) {
-                throw new IllegalArgumentException("无效的 JAR 插件文件");
-            }
+            LoadedPluginJar inspected = inspectJar(tempFile);
+            Assert.notNull(inspected, "无效的插件文件：必须是合法的 JAR 且 {} 字段完整有效", PLUGIN_MANIFEST);
 
-            PluginInfo info = readPluginInfo(tempFile);
-            if (Objects.nonNull(info)) {
-                String currentVersion = MavenUtils.getVersion();
-                Assert.isTrue(isCompatible(currentVersion, info.getMinVersion()),
-                        "当前 ani-rss 版本（{}）低于插件最低要求（{}）", currentVersion, info.getMinVersion());
-            }
+            PluginInfo info = inspected.info();
+            String currentVersion = MavenUtils.getVersion();
+            Assert.isTrue(isCompatible(currentVersion, info.getMinVersion()),
+                    "当前 ani-rss 版本（{}）低于插件最低要求（{}）", currentVersion, info.getMinVersion());
 
             File pluginsDir = getPluginsDir();
             FileUtil.mkdir(pluginsDir);
             File targetFile = new File(pluginsDir, originalFilename);
             FileUtil.move(tempFile, targetFile, true);
-            replaceOtherWebUIPluginsIfNeeded(targetFile, Objects.nonNull(info) ? info.getType() : null);
+            replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, info, inspected.hasWebUI()));
             log.info("插件 {} 上传完成，重启后生效", originalFilename);
         } finally {
             FileUtil.del(tempFile);
@@ -527,25 +537,18 @@ public class PluginService {
     /**
      * WebUI 插件互斥保护：安装或上传新 WebUI 插件后，自动移除其他已安装的旧 WebUI 插件
      */
-    private void replaceOtherWebUIPluginsIfNeeded(File currentJar, String declaredType) {
-        LoadedPluginJar current = inspectJar(currentJar);
-        String actualType = StrUtil.blankToDefault(
-                Objects.nonNull(current.info()) ? current.info().getType() : "",
-                StrUtil.nullToEmpty(declaredType)
-        );
-        boolean isWebUI = TYPE_WEBUI.equalsIgnoreCase(actualType) || current.hasWebUI();
-        if (!isWebUI) {
+    private void replaceOtherWebUIPluginsIfNeeded(LoadedPluginJar current) {
+        if (!current.hasWebUI()) {
             return;
         }
         for (File jarFile : listPluginJars()) {
-            if (jarFile.getName().equals(currentJar.getName())) {
+            if (jarFile.getName().equals(current.jarFile().getName())) {
                 continue;
             }
             LoadedPluginJar other = inspectJar(jarFile);
-            String otherType = Objects.nonNull(other.info()) ? StrUtil.trim(other.info().getType()) : "";
-            if (TYPE_WEBUI.equalsIgnoreCase(otherType) || other.hasWebUI()) {
+            if (Objects.nonNull(other) && other.hasWebUI()) {
                 FileUtil.del(jarFile);
-                log.info("已自动移除旧 WebUI 插件 {}，以启用新 WebUI 插件 {}", jarFile.getName(), currentJar.getName());
+                log.info("已自动移除旧 WebUI 插件 {}，以启用新 WebUI 插件 {}", jarFile.getName(), current.jarFile().getName());
             }
         }
     }
@@ -594,36 +597,28 @@ public class PluginService {
     }
 
     /**
-     * 扫描本地 plugins 目录下的全部 JAR 及其 plugin.json
+     * 扫描本地 plugins 目录下所有包含有效 plugin.json 的插件 JAR
      */
     private Map<String, PluginInfo> scanLocalPlugins() {
         Map<String, PluginInfo> map = new LinkedHashMap<>();
         for (File jarFile : listPluginJars()) {
             PluginInfo info = readPluginInfo(jarFile);
             if (Objects.isNull(info)) {
-                info = new PluginInfo()
-                        .setName(FileUtil.mainName(jarFile))
-                        .setDescription("本地自定义插件（缺少 plugin.json）");
-            }
-            if (StrUtil.isBlank(info.getId())) {
-                info.setId(FileUtil.mainName(jarFile));
-            }
-            if (StrUtil.isBlank(info.getFilename())) {
-                info.setFilename(jarFile.getName());
+                continue;
             }
             map.put(jarFile.getName(), info);
         }
         return map;
     }
 
-    private static boolean isCompatible(String currentVersion, String minVersion) {
+    private static boolean isCompatible(String currentVersion, @Nullable String minVersion) {
         if (StrUtil.isBlank(minVersion)) {
             return true;
         }
         return VersionComparator.INSTANCE.compare(currentVersion, minVersion) >= 0;
     }
 
-    private void validateFilename(String filename) {
+    private void validateFilename(@Nullable String filename) {
         boolean valid = StrUtil.isNotBlank(filename)
                 && !filename.contains("/")
                 && !filename.contains("\\")

@@ -65,7 +65,7 @@ public class PluginInfo implements Serializable {
     private String homepage;
 
     /**
-     * 插件类型（如 download / webui）
+     * 插件类型（如 download / notification / webui）
      */
     private String type;
 

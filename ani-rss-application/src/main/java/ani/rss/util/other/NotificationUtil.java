@@ -10,6 +10,7 @@ import ani.rss.service.PluginService;
 import cn.hutool.core.thread.ExecutorBuilder;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.ReflectUtil;
+import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Comparator;
@@ -45,7 +46,8 @@ public class NotificationUtil {
     /**
      * 解析通知实现实例（同时支持内置渠道与外部通知插件）
      */
-    public static BaseNotification resolveNotification(NotificationConfig notificationConfig) {
+    @Nullable
+    public static BaseNotification resolveNotification(@Nullable NotificationConfig notificationConfig) {
         if (Objects.isNull(notificationConfig) || Objects.isNull(notificationConfig.getNotificationType())) {
             return null;
         }
