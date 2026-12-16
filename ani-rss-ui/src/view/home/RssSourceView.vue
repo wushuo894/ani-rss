@@ -739,12 +739,13 @@ const copy = (v) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px;
-  margin-bottom: 12px;
+  padding: 4px;
+  margin-bottom: 10px;
   border-radius: 10px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .sk-week-tab {
@@ -755,6 +756,8 @@ const copy = (v) => {
 }
 
 .catalog-skeleton-list {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -771,6 +774,7 @@ const copy = (v) => {
   border-radius: 11px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
+  flex-shrink: 0;
 }
 
 .sk-cover {

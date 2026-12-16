@@ -113,7 +113,8 @@ defineExpose({
 
 <style scoped>
 .playlist-wrap {
-  min-height: 200px;
+  display: flex;
+  flex-direction: column;
 }
 
 .playlist-scrollbar :deep(.el-scrollbar__view) {
