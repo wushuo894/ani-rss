@@ -123,7 +123,7 @@ export let configData = {
     "scrape": false,
     "followDay": 14,
     "bangumiIniEnabled": false,
-    "maxFileNameLength": 0,
+    "maxFileNameBytes": 240,
     "limitLoginAttempts": true,
     "gitInfo": {
         "branch": "",

@@ -230,7 +230,7 @@ public class DefaultConfigFactory {
                 .setScrape(false)
                 .setFollowDay(14)
                 .setBangumiIniEnabled(false)
-                .setMaxFileNameLength(0)
+                .setMaxFileNameBytes(240)
                 .setLimitLoginAttempts(true)
                 .setReverseProxyTrustIpList(List.of("127.0.0.1"))
                 .setReverseProxyTrustIpListEnabled(false)

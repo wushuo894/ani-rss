@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import wushuo.tmdb.api.entity.Tmdb;
 import wushuo.tmdb.api.entity.TmdbEpisode;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @Slf4j
@@ -28,7 +29,7 @@ public class RenameUtil {
 
         if (ova) {
             title = renameDel(title);
-            item.setReName(title);
+            item.setReName(truncateFileName(title));
             return true;
         }
 
@@ -122,15 +123,30 @@ public class RenameUtil {
 
         String reName = getName(renameTemplate);
 
-        Integer maxFileNameLength = CONFIG.getMaxFileNameLength();
+        item.setReName(truncateFileName(reName));
+        return true;
+    }
 
-        if (maxFileNameLength > 0) {
-            reName = StrUtil.sub(reName, 0, maxFileNameLength);
+    /**
+     * 按 UTF-8 字节数截取主文件名，配置为空或小于等于 0 时不截断。
+     */
+    private static String truncateFileName(String name) {
+        int limit = CONFIG.getMaxFileNameBytes();
+        if (limit <= 0) {
+            return name;
         }
 
-        item
-                .setReName(reName);
-        return true;
+        byte[] bytes = name.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length <= limit) {
+            return name;
+        }
+
+        int end = limit;
+        // 若截断位置在多字节字符中间，退到该字符首字节再截取。
+        while (end > 0 && (bytes[end] & 0xC0) == 0x80) {
+            end--;
+        }
+        return new String(bytes, 0, end, StandardCharsets.UTF_8).trim();
     }
 
     /**

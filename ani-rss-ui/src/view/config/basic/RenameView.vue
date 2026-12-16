@@ -23,10 +23,14 @@
         </div>
 
         <div class="basic-field">
-          <label class="basic-field-label">最大文件名长度</label>
-          <el-input-number v-model:model-value="props.config.maxFileNameLength"
+          <label class="basic-field-label">最大文件名长度（0 不限）</label>
+          <el-input-number v-model:model-value="props.config.maxFileNameBytes"
                            :min="0"
-                           class="full-width"/>
+                           class="full-width">
+            <template #suffix>
+              <span>字节</span>
+            </template>
+          </el-input-number>
         </div>
       </div>
 

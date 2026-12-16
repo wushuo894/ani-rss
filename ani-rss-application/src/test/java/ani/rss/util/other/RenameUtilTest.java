@@ -15,7 +15,7 @@ class RenameUtilTest {
 
     private String originalRenameTemplate;
     private Boolean originalSkip5;
-    private Integer originalMaxFileNameLength;
+    private Integer originalMaxFileNameBytes;
     private Boolean originalRenameDelYear;
     private Boolean originalRenameDelTmdbId;
 
@@ -24,13 +24,13 @@ class RenameUtilTest {
         Config config = ConfigUtil.CONFIG;
         originalRenameTemplate = config.getRenameTemplate();
         originalSkip5 = config.getSkip5();
-        originalMaxFileNameLength = config.getMaxFileNameLength();
+        originalMaxFileNameBytes = config.getMaxFileNameBytes();
         originalRenameDelYear = config.getRenameDelYear();
         originalRenameDelTmdbId = config.getRenameDelTmdbId();
 
         config.setRenameTemplate("${title} S${seasonFormat}E${episodeFormat}");
         config.setSkip5(true);
-        config.setMaxFileNameLength(0);
+        config.setMaxFileNameBytes(0);
         config.setRenameDelYear(false);
         config.setRenameDelTmdbId(false);
     }
@@ -40,7 +40,7 @@ class RenameUtilTest {
         Config config = ConfigUtil.CONFIG;
         config.setRenameTemplate(originalRenameTemplate);
         config.setSkip5(originalSkip5);
-        config.setMaxFileNameLength(originalMaxFileNameLength);
+        config.setMaxFileNameBytes(originalMaxFileNameBytes);
         config.setRenameDelYear(originalRenameDelYear);
         config.setRenameDelTmdbId(originalRenameDelTmdbId);
     }
@@ -121,5 +121,21 @@ class RenameUtilTest {
         Item ovaItem = new Item().setTitle("Suzume.2022.1080p");
         assertTrue(RenameUtil.rename(ovaAni, ovaItem));
         assertEquals("剧场版 铃芽之旅", ovaItem.getReName());
+    }
+
+    @Test
+    void renameTruncatesByUtf8BytesSafely() {
+        Ani ani = baseAni().setTitle("葬送的芙莉莲");
+        Item item = new Item().setTitle("[LoliHouse] 葬送的芙莉莲 - 01 [1080p]").setSubgroup("LoliHouse");
+
+        // "葬送的芙莉莲" 共 18 字节，限制 19 字节（落到空格后），应去尾空格得 "葬送的芙莉莲"
+        ConfigUtil.CONFIG.setMaxFileNameBytes(19);
+        assertTrue(RenameUtil.rename(ani, item));
+        assertEquals("葬送的芙莉莲", item.getReName());
+
+        // 限制 10 字节（落到第 4 个汉字中间），应退回到第 3 个汉字末尾（9 字节）避免乱码
+        ConfigUtil.CONFIG.setMaxFileNameBytes(10);
+        assertTrue(RenameUtil.rename(ani, item));
+        assertEquals("葬送的", item.getReName());
     }
 }
