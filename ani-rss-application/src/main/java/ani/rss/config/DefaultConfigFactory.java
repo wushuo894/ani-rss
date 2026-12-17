@@ -195,7 +195,6 @@ public class DefaultConfigFactory {
                 .setVerifyLoginIp(false)
                 .setAutoTrackersUpdate(false)
                 .setTrackersUpdateUrls("https://cf.trackerslist.com/best.txt")
-                .setAutoUpdate(false)
                 .setVersion("")
                 .setBgmImageSize("medium")
                 // 默认主题不加载外部 CSS

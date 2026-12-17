@@ -1,12 +1,10 @@
 package ani.rss.config;
 
 import ani.rss.download.BaseDownload;
-import ani.rss.entity.About;
 import ani.rss.entity.Config;
 import ani.rss.entity.web.ContentType;
 import ani.rss.entity.web.Header;
 import ani.rss.service.BackupService;
-import ani.rss.service.UpdateService;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.ConfigUtil;
 import ani.rss.util.other.TorrentUtil;
@@ -31,9 +29,6 @@ public class CronConfig {
     @Resource
     private BackupService backupService;
 
-    @Resource
-    private UpdateService updateService;
-
     @Scheduled(cron = "0 0 0 * * *")
     public void backupConfig() {
         Boolean configBackup = CONFIG.getConfigBackup();
@@ -52,31 +47,6 @@ public class CronConfig {
         log.info("定时任务 开始更新 Trackers");
         try {
             updateTrackers(CONFIG);
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
-    }
-
-    @Scheduled(cron = "0 0 6 * * *")
-    public void autoUpdate() {
-        Boolean autoUpdate = CONFIG.getAutoUpdate();
-        if (!autoUpdate) {
-            // 未开启 自动更新
-            return;
-        }
-        log.info("定时任务 自动更新");
-        try {
-            About about = updateService.about();
-            Boolean update = about.getUpdate();
-            autoUpdate = about.getAutoUpdate();
-            if (!autoUpdate) {
-                // 禁止非跨小版本的自动更新
-                return;
-            }
-            if (update) {
-                log.info("检测到可更新版本 v{}", about.getLatest());
-            }
-            updateService.update(about);
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }

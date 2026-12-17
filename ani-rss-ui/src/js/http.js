@@ -49,6 +49,9 @@ export let deleteAni = (deleteFiles, ids) => api.post(`api/deleteAni?deleteFiles
  */
 export let about = () => api.post('api/about')
 
+/** 查询程序更新，允许后台检查静默失败。 */
+export let checkUpdate = (silent = false) => api.post('api/checkUpdate', null, {silent})
+
 /**
  * 查看 JDK 与 JVM 运行信息
  * @returns {Promise<unknown>}
@@ -215,12 +218,11 @@ export let batchEnable = (value, ids) => api.post(`api/batchEnable?value=${value
  */
 export let importAni = (anis) => api.post('api/importAni', anis)
 
-/**
- * 停止服务
- * @param status 0:重启 2:关闭
- * @returns {Promise<unknown>}
- */
-export let stop = (status) => api.post(`api/stop?status=${status}`)
+/** 重启服务。 */
+export let restart = () => api.post('api/service/restart')
+
+/** 关闭服务。 */
+export let shutdown = () => api.post('api/service/stop')
 
 /**
  * 刷新封面

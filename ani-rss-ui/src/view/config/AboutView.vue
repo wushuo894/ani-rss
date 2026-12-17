@@ -9,9 +9,10 @@
           <div class="about-title-row">
             <h1>ANI-RSS</h1>
             <el-tooltip
-                :content="`${props.config.gitInfo.branch} ${props.config.gitInfo.shortCommitId}`"
+                :content="buildIdentity"
+                :disabled="!buildIdentity"
                 placement="top">
-              <span class="about-version-pill">v{{ props.config.version }}</span>
+              <span class="about-version-pill">v{{ currentVersion }}</span>
             </el-tooltip>
           </div>
           <p class="about-tagline">基于 RSS 自动追番、订阅、下载、刮削与洗版</p>
@@ -40,15 +41,15 @@
         <span>管理当前实例的运行状态与版本升级</span>
       </div>
       <div class="about-action-grid">
-        <el-badge :hidden="!about.update" class="about-action-badge" value="new">
+        <el-badge :hidden="!updateInfo?.update" class="about-action-badge" value="new">
           <el-button
-              :loading="about.version.length < 1"
+              :loading="updateChecking"
               class="about-action-btn"
               icon="Top"
               type="success"
               plain
               @click="dialogVisible = true">
-            {{ about.update ? '发现新版本' : '检查更新' }}
+            {{ updateInfo?.update ? '发现新版本' : '版本更新' }}
           </el-button>
         </el-badge>
         <el-button class="about-action-btn" icon="RefreshRight" type="warning" plain @click="confirmStop(0)">
@@ -212,27 +213,27 @@
       title="版本更新"
       width="min(560px, calc(100vw - 24px))"
       class="about-dialog">
-    <div v-if="about.update" class="update-dialog-body">
+    <div v-if="updateInfo?.update" class="update-dialog-body">
       <div class="update-hero-card">
         <span class="update-hero-icon">
           <el-icon><Top/></el-icon>
         </span>
         <div class="update-hero-copy">
           <div class="update-version-row">
-            <span class="update-old-ver">v{{ props.config.version }}</span>
+            <span class="update-old-ver">v{{ currentVersion }}</span>
             <span class="update-arrow">→</span>
             <a
                 class="update-new-ver"
-                :href="`https://github.com/wushuo894/ani-rss/releases/tag/v${about.latest}`"
+                :href="`https://github.com/wushuo894/ani-rss/releases/tag/v${updateInfo.latest}`"
                 target="_blank"
                 rel="noopener noreferrer">
-              v{{ about.latest }}
+              v{{ updateInfo.latest }}
             </a>
             <span class="update-new-badge">NEW</span>
           </div>
           <div class="update-meta-row">
-            <span class="update-meta-pill">{{ about.date }}</span>
-            <span class="update-meta-pill">{{ about['formatSize'] }}</span>
+            <span class="update-meta-pill">{{ updateInfo.date }}</span>
+            <span class="update-meta-pill">{{ updateInfo.formatSize }}</span>
           </div>
         </div>
       </div>
@@ -242,14 +243,14 @@
           <span>更新内容</span>
           <a
               class="update-release-link"
-              :href="`https://github.com/wushuo894/ani-rss/releases/tag/v${about.latest}`"
+              :href="`https://github.com/wushuo894/ani-rss/releases/tag/v${updateInfo.latest}`"
               target="_blank"
               rel="noopener noreferrer">
             GitHub Release →
           </a>
         </div>
         <el-scrollbar max-height="260px" class="about-scrollbar">
-          <div class="markdown-body about-markdown" v-html="md.render(about.markdownBody)"></div>
+          <div class="markdown-body about-markdown" v-html="md.render(updateInfo.markdownBody || '')"></div>
         </el-scrollbar>
       </div>
 
@@ -259,13 +260,14 @@
       </div>
     </div>
 
-    <div v-else class="about-up-to-date">
+    <div v-else-if="updateInfo" class="about-up-to-date">
       <span class="up-to-date-icon">
         <el-icon><Check/></el-icon>
       </span>
       <div class="about-up-to-date-title">当前已是最新版本</div>
-      <div class="about-up-to-date-sub">v{{ props.config.version }}</div>
+      <div class="about-up-to-date-sub">v{{ currentVersion }}</div>
     </div>
+    <el-empty v-else description="检查更新失败"/>
 
     <template #footer>
       <div class="about-dialog-footer">
@@ -279,7 +281,7 @@
         <div class="about-dialog-right">
           <el-button bg text @click="dialogVisible = false">取消</el-button>
           <el-button
-              :disabled="!about.update"
+              :disabled="!updateInfo?.update"
               icon="Top"
               type="success"
               @click="update">
@@ -308,6 +310,21 @@ import * as http from "@/js/http.js";
 import {restartService, runAndWaitForRestart} from "@/js/restart.js";
 
 const props = defineProps(['config', 'active'])
+const aboutInfo = ref(null)
+const currentVersion = computed(() => aboutInfo.value?.version || props.config?.version || '—')
+const buildIdentity = computed(() => {
+  const git = aboutInfo.value?.gitInfo ?? props.config?.gitInfo
+  return [git?.branch, git?.shortCommitId].filter(Boolean).join(' ')
+})
+
+/** 本地版本和构建信息独立于更新检查加载。 */
+const loadAbout = async () => {
+  try {
+    aboutInfo.value = (await http.about()).data
+  } catch {
+    // 接口层已提示请求失败，仍可显示配置里的版本。
+  }
+}
 
 const md = markdownit({
   html: true,
@@ -334,7 +351,7 @@ const stop = async (status) => {
       })
       return
     }
-    const res = await http.stop(status)
+    const res = await http.shutdown()
     ElMessage.success(res.message)
   } finally {
     actionLoading.value = false
@@ -353,12 +370,21 @@ const update = async () => {
   }
 }
 
-const about = ref({
-  'version': '',
-  'latest': '',
-  'update': false,
-  'markdownBody': ''
-})
+const updateInfo = ref(null)
+const updateChecking = ref(false)
+
+/** 页面加载时查询一次，弹窗复用这次结果。 */
+const loadUpdateInfo = async () => {
+  updateChecking.value = true
+  try {
+    const res = await http.checkUpdate(true)
+    updateInfo.value = res.data
+  } catch {
+    updateInfo.value = null
+  } finally {
+    updateChecking.value = false
+  }
+}
 
 const jvmInfo = ref(null)
 const jvmLoading = ref(false)
@@ -454,7 +480,7 @@ const copyDiagnosticInfo = async () => {
       .map(gc => `${gc.name}(${gc.collectionCount}次/${gc.collectionTime}ms)`)
       .join(', ')
   const lines = [
-    `- **ANI-RSS**: v${props.config.version} (${props.config.gitInfo?.branch || ''} ${props.config.gitInfo?.shortCommitId || ''})`,
+    `- **ANI-RSS**: v${currentVersion.value}${buildIdentity.value ? ` (${buildIdentity.value})` : ''}`,
     `- **JDK**: ${info.javaVersion} (${info.javaVendor})`,
     `- **JVM**: ${info.vmName} (${info.vmVersion})`,
     `- **OS**: ${info.osName} ${info.osVersion} (${info.osArch}, ${info.availableProcessors} cores)`,
@@ -480,10 +506,8 @@ const copyDiagnosticInfo = async () => {
 }
 
 onMounted(() => {
-  http.about()
-      .then(res => {
-        about.value = res.data
-      })
+  loadAbout()
+  loadUpdateInfo()
   loadJvmInfo()
 })
 

@@ -17,3 +17,26 @@
 - **文件名按 UTF-8 字节数安全截断**：新增 `maxFileNameBytes` 配置项（默认 `240` 字节，不含扩展名，`0` 表示不限），重命名时按 UTF-8 多字节字符边界安全截断并去除尾部空白，避免超长标题在 Linux / NAS 文件系统下写入失败。
 - **界面细节与默认封面优化**：更换全新默认番剧封面图并无损压缩 AniBT 图标；修复发现页列表模式骨架屏挤压变形，以及播放列表弹窗底部多余留白的问题。
 - **精简打包体积**：清理无用依赖与冗余资源（移除 `spring-boot-starter-actuator`、`terser`、`ebml-reader` 仓库与冗余 `icon-mac.png`，并排除 `jtokkit`），减小最终发布包体积。
+- **关于页与程序更新独立加载**。本地版本和 Git 构建信息可以直接读取，GitHub 查询失败时仍能查看当前版本。内置 WebUI、Prism 和旧版 WebUI 已适配新的更新、重启和停止接口。
+- **程序更新改为手动安装**。移除每天 06:00 的程序自动更新任务和设置项，可在设置的「关于」页检查并安装更新。检查版本、下载、校验和替换期间只接受一次更新操作，发现无可用更新或执行失败时释放锁，允许重试。
+
+---
+
+### 接口变动与迁移说明
+
+以下接口均使用 `POST`，需要通过鉴权，无需请求体。响应继续使用 `Result` 结构，业务状态看 `code`，提示看 `message`，返回数据看 `data`。
+
+| 操作 | 原接口或字段 | 当前接口与响应 |
+| --- | --- | --- |
+| 查看关于信息 | `/api/about` 同时返回本地版本和在线更新信息，`gitInfo` 来自 `/api/config` | `/api/about` 的 `data` 包含 `version` 和 `gitInfo`。`gitInfo` 包含 `branch`、`shortCommitId`、`commitId`。`/api/config` 仍返回 `version`，已移除 `gitInfo`。 |
+| 检查程序更新 | 从 `/api/about` 读取 `latest`、`update` 等字段 | `/api/checkUpdate` 的 `data` 返回 `UpdateInfo`，包含 `latest`、`update`、`markdownBody`、`date`、`downloadUrl`、`sha256`、`size` 和 `formatSize`。只有检查成功后，才根据 `update` 判断是否有可用更新。 |
+| 定时更新程序 | 通过 `/api/config` 的 `autoUpdate` 控制 | 已移除任务及 `autoUpdate` 字段。 |
+| 执行程序更新 | `/api/update` | 路径和入参沿用原接口。服务端重新检查版本，下载并校验发布文件后，安排异步替换与重启。 |
+| 重启服务 | `/api/stop?status=0` | `/api/service/restart`，响应消息为「正在重启」。进程约 3 秒后以退出码 `0` 退出，由启动器接管重启。 |
+| 停止服务 | `/api/stop?status=1` | `/api/service/stop`，响应消息为「正在关闭」。进程约 3 秒后以退出码 `1` 退出。 |
+
+#### 调用方迁移
+
+1. 分开请求关于信息与在线更新。版本号和构建信息从 `/api/about` 读取，更新提示、发布说明和附件信息从 `/api/checkUpdate` 读取。检查失败时应显示失败并允许重试。
+2. 调用 `/api/update` 后同时检查 `code` 和 `message`。为兼容现有前端，已有更新任务、无可用更新或下载校验失败时仍可能返回 `code: 200`，但 `message` 以「更新失败」开头。收到这类响应时应直接结束等待。成功响应表示文件已下载校验且已安排替换，客户端可以通过 `GET /api/ping` 的 `data` 是否变为新的进程实例 ID 来确认重启完成。
+3. 把旧版控制请求替换为 `/api/service/restart` 或 `/api/service/stop`，去掉 `status` 参数。旧 `/api/stop` 路由已删除。仅重启和成功启动更新时才等待新进程，停止操作只需显示服务端的确认消息。

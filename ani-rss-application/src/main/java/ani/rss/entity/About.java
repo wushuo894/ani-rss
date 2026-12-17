@@ -2,7 +2,6 @@ package ani.rss.entity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -13,11 +12,16 @@ import java.io.Serializable;
 @Data
 @Accessors(chain = true)
 @Schema(description = "关于")
-@EqualsAndHashCode(callSuper = true)
-public class About extends UpdateInfo implements Serializable {
+public class About implements Serializable {
     /**
      * 版本
      */
     @Schema(description = "版本")
     private String version;
+
+    /**
+     * 构建信息
+     */
+    @Schema(description = "Git信息")
+    private GitInfo gitInfo;
 }

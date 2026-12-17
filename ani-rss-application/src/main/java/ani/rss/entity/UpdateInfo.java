@@ -19,9 +19,6 @@ public class UpdateInfo implements Serializable {
     @Schema(description = "是否可更新")
     private Boolean update;
 
-    @Schema(description = "允许自动更新")
-    private Boolean autoUpdate;
-
     @Schema(description = "SHA256")
     private String sha256;
 

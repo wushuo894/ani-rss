@@ -113,5 +113,5 @@ export const runAndWaitForRestart = async (action, {
  * 统一触发服务重启并等待恢复刷新
  */
 export const restartService = (options = {}) => {
-    return runAndWaitForRestart(() => http.stop(0), options);
+    return runAndWaitForRestart(http.restart, options);
 };

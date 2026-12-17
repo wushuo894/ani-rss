@@ -5,7 +5,6 @@ import ani.rss.commons.MavenUtils;
 import ani.rss.config.DefaultConfigFactory;
 import ani.rss.download.BaseDownload;
 import ani.rss.entity.Config;
-import ani.rss.entity.GitInfo;
 import ani.rss.entity.Login;
 import ani.rss.entity.ProxyTest;
 import ani.rss.entity.web.Result;
@@ -24,7 +23,6 @@ import cn.hutool.http.HttpRequest;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
-import org.springframework.boot.info.GitProperties;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -44,9 +42,6 @@ public class ConfigService {
     @Resource
     private TaskService taskService;
 
-    @Resource
-    private GitProperties gitProperties;
-
     public Config config() {
         String version = MavenUtils.getVersion();
         Config config = ObjectUtil.clone(ConfigUtil.CONFIG);
@@ -58,17 +53,9 @@ public class ConfigService {
                 .setIsDefault(isDefault);
 
         config.setVersion(version)
-                .setGitInfo(getGitInfo())
                 .setVerifyExpirationTime(afdianService.verifyExpirationTime())
                 .setJwtKey("");
         return config;
-    }
-
-    public GitInfo getGitInfo() {
-        return new GitInfo()
-                .setBranch(gitProperties.getBranch())
-                .setShortCommitId(gitProperties.getShortCommitId())
-                .setCommitId(gitProperties.getCommitId());
     }
 
     public void setConfig(Config newConfig) {

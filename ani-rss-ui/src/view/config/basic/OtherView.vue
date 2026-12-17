@@ -61,14 +61,6 @@
       <div class="toggle-grid">
         <div class="toggle-card">
           <div class="toggle-card-copy">
-            <div class="toggle-card-title">自动更新</div>
-            <div class="toggle-card-desc">每天 06:00 自动检查并更新程序</div>
-          </div>
-          <el-switch v-model:model-value="props.config.autoUpdate"/>
-        </div>
-
-        <div class="toggle-card">
-          <div class="toggle-card-copy">
             <div class="toggle-card-title">DEBUG 模式</div>
             <div class="toggle-card-desc">输出详细调试日志用于问题排查</div>
           </div>
