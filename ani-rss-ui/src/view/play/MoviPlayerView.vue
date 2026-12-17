@@ -37,6 +37,7 @@ import iconVLC from "@/icon/icon-VLC.webp";
 import iconIINA from "@/icon/icon-IINA.webp";
 import iconMPV from "@/icon/icon-MPV.webp";
 import iconInfuse from "@/icon/icon-Infuse.png";
+import iconMovento from "@/icon/icon-Movento.webp";
 import iconDandanPlay from "@/icon/icon-DandanPlay.webp";
 import iconAnimacX from "@/icon/icon-AnimacX.webp";
 import iconSenPlayer from "@/icon/icon-SenPlayer.webp";
@@ -51,6 +52,7 @@ const externalPlayers = [
   {name: 'IINA', icon: iconIINA, url: item => `iina://weblink?url=${encodeUrl(item.src)}&mpv_force-media-title=${item.name}`},
   {name: 'MPV', icon: iconMPV, url: item => `mpvplay://${item.src}&mpv_force-media-title=${item.name}`},
   {name: 'Infuse', icon: iconInfuse, url: item => `infuse://x-callback-url/play?url=${encodeUrl(item.src)}&filename=${item.name}`},
+  {name: 'Movento', icon: iconMovento, url: item => `movento://x-callback-url/play?url=${encodeUrl(item.src)}&filename=${encodeUrl(item.name)}`},
   {name: '弹弹Play', icon: iconDandanPlay, url: item => `ddplay:${encodeUrl(item.src)}|filePath=${item.name}`},
   {name: 'AnimacX', icon: iconAnimacX, url: item => `anix://openVideo/${encodeUrl(item.src)}`},
   {name: 'SenPlayer', icon: iconSenPlayer, url: item => `SenPlayer://x-callback-url/play?url=${encodeUrl(item.src)}&name=${item.name}`}
