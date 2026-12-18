@@ -191,8 +191,8 @@ public class ItemsUtil {
                 infoHash = FileUtil.mainName(torrent);
             }
 
-            infoHash = infoHash.toLowerCase();
-            infoHash = URLUtil.decode(infoHash);
+            infoHash = URLUtil.decode(infoHash.toLowerCase());
+            infoHash = FileUtil.cleanInvalid(infoHash);
 
             try {
                 length = StrUtil.nullToDefault(length, "0");
