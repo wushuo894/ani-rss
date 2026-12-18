@@ -43,8 +43,8 @@
                             <goal>install-node-and-pnpm</goal>
                         </goals>
                         <configuration>
-                            <nodeVersion>v26.12.1</nodeVersion>
-                            <pnpmVersion>12.15.0</pnpmVersion>
+                            <nodeVersion>v26.15.1</nodeVersion>
+                            <pnpmVersion>12.29.0</pnpmVersion>
                         </configuration>
                     </execution>
                     <execution>
