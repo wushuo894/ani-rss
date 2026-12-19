@@ -36,9 +36,6 @@ public class NotificationUtil {
                     Map.entry(NotificationTypeEnum.SERVER_CHAN, ServerChanNotification.class),
                     Map.entry(NotificationTypeEnum.TELEGRAM, TelegramNotification.class),
                     Map.entry(NotificationTypeEnum.WEB_HOOK, WebHookNotification.class),
-                    Map.entry(NotificationTypeEnum.SHELL, ShellNotification.class),
-                    Map.entry(NotificationTypeEnum.FILE_MOVE, FileMoveNotification.class),
-                    Map.entry(NotificationTypeEnum.OPEN_LIST_UPLOAD, OpenListUploadNotification.class),
                     Map.entry(NotificationTypeEnum.BARK, BarkNotification.class),
                     Map.entry(NotificationTypeEnum.ASTRBOT, AstrBotNotification.class)
             );

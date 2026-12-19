@@ -26,18 +26,6 @@ export let notificationTypeList = [
     {
         name: 'EMBY_REFRESH',
         label: 'Emby 媒体库刷新'
-    },
-    {
-        name: 'SHELL',
-        label: '执行外部程序'
-    },
-    {
-        name: 'FILE_MOVE',
-        label: '文件移动'
-    },
-    {
-        name: 'OPEN_LIST_UPLOAD',
-        label: 'OpenList 上传'
     }
 ]
 

@@ -11,9 +11,6 @@ public enum NotificationTypeEnum {
     SYSTEM,
     TELEGRAM,
     WEB_HOOK,
-    SHELL,
-    FILE_MOVE,
-    OPEN_LIST_UPLOAD,
     BARK,
     ASTRBOT,
     PLUGIN

@@ -203,75 +203,6 @@ public class NotificationConfig implements Serializable {
     @Schema(description = "Emby 延迟扫描")
     private Long embyDelayed;
 
-    @Schema(description = "Shell 命令")
-    private String shell;
-
-    /**
-     * 存活限制 秒
-     */
-    @Schema(description = "存活限制 秒")
-    private Integer aliveLimit;
-
-    /**
-     * 文件移动目标位置
-     */
-    @Schema(description = "文件移动目标位置")
-    private String fileMoveTarget;
-
-    /**
-     * 文件移动目标位置 OVA
-     */
-    @Schema(description = "文件移动目标位置 OVA")
-    private String fileMoveOvaTarget;
-
-    /**
-     * 文件移动时删除旧的同集视频
-     */
-    @Schema(description = "文件移动时删除旧的同集视频")
-    private Boolean fileMoveDeleteOldEpisode;
-
-    /**
-     * 文件移动 复制模式
-     */
-    @Schema(description = "文件移动 复制模式")
-    private Boolean fileMoveCopyModel;
-
-    /**
-     * OpenList Host
-     */
-    @Schema(description = "OpenList Host")
-    private String openListUploadHost;
-
-    /**
-     * OpenList ApiKey
-     */
-    @Schema(description = "OpenList ApiKey")
-    private String openListUploadApiKey;
-
-    /**
-     * OpenList 上传位置
-     */
-    @Schema(description = "OpenList 上传位置")
-    private String openListUploadPath;
-
-    /**
-     * OpenList OVA/剧场版 上传位置
-     */
-    @Schema(description = "OpenList OVA/剧场版 上传位置")
-    private String openListUploadOvaPath;
-
-    /**
-     * OpenList 上传完成后删除本地文件
-     */
-    @Schema(description = "OpenList 上传完成后删除本地文件")
-    private Boolean openListUploadDeleteLocalFile;
-
-    /**
-     * OpenList 删除同及文件
-     */
-    @Schema(description = "OpenList 删除同集文件")
-    private Boolean openListUploadDeleteOldEpisode;
-
     @Schema(description = "Bark Server URL")
     private String barkServerUrl;
 
@@ -389,26 +320,6 @@ public class NotificationConfig implements Serializable {
                 .setEmbyApiKey("")
                 .setEmbyRefreshViewIds(new ArrayList<>())
                 .setEmbyDelayed(0L);
-
-        // SHELL
-        notificationConfig.setShell("")
-                .setAliveLimit(10);
-
-        // FileMove
-        notificationConfig
-                .setFileMoveTarget("/CD2/115/Media/番剧/${title}/Season ${season}")
-                .setFileMoveOvaTarget("/CD2/115/Media/剧场版/${title}")
-                .setFileMoveDeleteOldEpisode(false)
-                .setFileMoveCopyModel(false);
-
-        // OpenList
-        notificationConfig
-                .setOpenListUploadHost("http://127.0.0.1:5244")
-                .setOpenListUploadApiKey("")
-                .setOpenListUploadPath("/115/Media/番剧/${title}/Season ${season}")
-                .setOpenListUploadOvaPath("/115/Media/剧场版/${title}")
-                .setOpenListUploadDeleteLocalFile(false)
-                .setOpenListUploadDeleteOldEpisode(false);
 
         // Bark
         notificationConfig
