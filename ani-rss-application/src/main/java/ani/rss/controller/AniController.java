@@ -4,19 +4,19 @@ import ani.rss.annotation.Auth;
 import ani.rss.commons.ExceptionUtils;
 import ani.rss.entity.Ani;
 import ani.rss.entity.ListAni;
+import ani.rss.entity.RssStatus;
 import ani.rss.entity.dto.IdDTO;
 import ani.rss.entity.dto.ImportAniDataDTO;
 import ani.rss.entity.dto.RssToAniDTO;
 import ani.rss.entity.web.Result;
 import ani.rss.service.AniService;
+import ani.rss.task.RssTask;
 import ani.rss.util.other.AniUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -90,6 +90,17 @@ public class AniController extends BaseController {
     public Result<Void> refreshAni(@RequestBody IdDTO dto) {
         aniService.refreshAni(dto);
         return Result.success("已开始刷新RSS");
+    }
+
+    /**
+     * 获取实时刷新进度，避免缓存给轮询返回旧状态。
+     */
+    @Auth
+    @Operation(summary = "获取RSS刷新状态")
+    @GetMapping("/rssStatus")
+    public Result<RssStatus> rssStatus(HttpServletResponse response) {
+        setCacheControl(response, 0);
+        return Result.success(RssTask.RSS_STATUS);
     }
 
     @Auth

@@ -3,6 +3,7 @@ package ani.rss.task;
 import ani.rss.commons.ExceptionUtils;
 import ani.rss.entity.Ani;
 import ani.rss.entity.Config;
+import ani.rss.entity.RssStatus;
 import ani.rss.service.DownloadService;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.ConfigUtil;
@@ -27,6 +28,7 @@ public class RssTask implements BaseTask {
     public static final List<Ani> ANI_LIST = AniUtil.ANI_LIST;
     public static final AtomicBoolean DOWNLOAD_LOCK = new AtomicBoolean(false);
     public static AtomicBoolean LOOP = new AtomicBoolean(false);
+    public static volatile RssStatus RSS_STATUS = new RssStatus();
 
     public static void syncDownload() {
         syncDownload(ANI_LIST);
@@ -35,11 +37,13 @@ public class RssTask implements BaseTask {
     public static void syncDownload(List<Ani> aniList) {
         syncLock(lock -> lock.set(true));
         try {
+            RSS_STATUS.setRunning(true);
             download(aniList);
         } catch (Exception e) {
             String message = ExceptionUtils.getMessage(e);
             log.error(message, e);
         } finally {
+            RSS_STATUS = new RssStatus();
             DOWNLOAD_LOCK.set(false);
         }
     }
@@ -64,7 +68,16 @@ public class RssTask implements BaseTask {
         if (!TorrentUtil.login()) {
             return;
         }
-        for (Ani ani : aniList) {
+
+        List<Ani> list = aniList.stream()
+                .filter(Ani::getEnable)
+                .toList();
+
+        RSS_STATUS
+                .setTotal(list.size());
+
+        int count = 0;
+        for (Ani ani : list) {
             if (!LOOP.get()) {
                 // 停止循环
                 return;
@@ -82,6 +95,7 @@ public class RssTask implements BaseTask {
                 continue;
             }
 
+            RSS_STATUS.setCurrentTitle(ani.getTitle());
             try {
                 downloadService.downloadAni(ani);
             } catch (Exception e) {
@@ -89,6 +103,8 @@ public class RssTask implements BaseTask {
                 log.error("{} {}", title, message);
                 log.error(message, e);
             }
+            RSS_STATUS.setCompleted(++count);
+
             // 避免短时间频繁请求导致流控
             ThreadUtil.sleep(500);
         }

@@ -93,6 +93,12 @@ export let refreshAll = () => api.post('api/refreshAll')
 export let refreshAni = (ani) => api.post('api/refreshAni', ani)
 
 /**
+ * 获取 RSS 刷新状态
+ * @returns {Promise<unknown>}
+ */
+export let rssStatus = (options = {silent: true}) => api.get('api/rssStatus', options)
+
+/**
  * 将RSS转换为订阅
  * @param ani 订阅
  * @returns {Promise<unknown>}

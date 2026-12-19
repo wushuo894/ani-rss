@@ -42,6 +42,88 @@
         </el-menu-item>
       </el-menu>
       <div class="app-nav-footer">
+        <el-popover
+            placement="right-end"
+            :width="276"
+            :offset="12"
+            trigger="hover"
+            :show-after="120">
+          <template #reference>
+            <div
+                class="rss-status-card"
+                :class="{'is-running': rssStatus.running}">
+              <div class="rss-status-row">
+                <span v-if="!rssStatus.running" class="rss-status-dot"/>
+                <el-icon v-else class="rss-status-icon is-spinning">
+                  <Refresh/>
+                </el-icon>
+                <span class="rss-status-label">
+                  {{ rssStatus.running ? '刷新中' : 'RSS 就绪' }}
+                </span>
+                <span v-if="rssStatus.running && rssStatus.total > 0" class="rss-status-count">
+                  {{ rssStatus.completed }}/{{ rssStatus.total }}
+                </span>
+              </div>
+              <div v-if="rssStatus.running" class="rss-status-bar">
+                <span
+                    class="rss-status-bar-fill"
+                    :class="{'is-indeterminate': rssStatus.total <= 0}"
+                    :style="rssStatus.total > 0 ? { width: `${rssPercent}%` } : undefined"/>
+              </div>
+            </div>
+          </template>
+
+          <div class="rss-pop">
+            <div class="rss-pop-head">
+              <div class="rss-pop-head-left">
+                <span class="rss-pop-badge-icon" :class="{'is-running': rssStatus.running}">
+                  <el-icon :class="{'is-spinning': rssStatus.running}">
+                    <Refresh/>
+                  </el-icon>
+                </span>
+                <div class="rss-pop-heading">
+                  <div class="rss-pop-title">
+                    {{ rssStatus.running ? '正在刷新订阅' : 'RSS 刷新状态' }}
+                  </div>
+                  <div class="rss-pop-subtitle">
+                    {{ rssStatus.running ? '后台正在同步订阅源' : '当前无进行中的刷新任务' }}
+                  </div>
+                </div>
+              </div>
+              <span class="rss-pop-pill" :class="{'is-running': rssStatus.running}">
+                {{ rssStatus.running ? (rssStatus.total > 0 ? `${rssPercent}%` : '准备中') : '就绪' }}
+              </span>
+            </div>
+
+            <div v-if="rssStatus.running" class="rss-pop-panel">
+              <div class="rss-pop-progress">
+                <span
+                    class="rss-pop-progress-fill"
+                    :class="{'is-indeterminate': rssStatus.total <= 0}"
+                    :style="rssStatus.total > 0 ? { width: `${rssPercent}%` } : undefined"/>
+              </div>
+              <div v-if="rssStatus.currentTitle" class="rss-pop-current" :title="rssStatus.currentTitle">
+                <span class="rss-pop-current-tag">检查中</span>
+                <span class="rss-pop-current-name">{{ rssStatus.currentTitle }}</span>
+              </div>
+              <div class="rss-pop-meta">
+                <span>刷新进度</span>
+                <strong>{{ rssStatus.completed }} / {{ rssStatus.total }}</strong>
+              </div>
+            </div>
+
+            <el-button
+                class="rss-pop-action"
+                type="primary"
+                icon="Refresh"
+                :loading="rssStatus.running || triggeringRefresh"
+                :disabled="rssStatus.running"
+                @click="handleQuickRefreshAll">
+              {{ rssStatus.running ? '正在刷新订阅…' : '立即刷新全部' }}
+            </el-button>
+          </div>
+        </el-popover>
+
         <button
             class="theme-toggle-btn"
             type="button"
@@ -61,6 +143,18 @@
         </KeepAlive>
       </RouterView>
     </main>
+    <!-- 移动端刷新进度浮标（仅刷新中展示） -->
+    <div v-if="rssStatus.running" class="mobile-rss-pill" role="status" aria-live="polite">
+      <el-icon class="rss-status-icon is-spinning">
+        <Refresh/>
+      </el-icon>
+      <span class="mobile-rss-text">
+        {{ rssStatus.currentTitle || '正在刷新 RSS' }}
+      </span>
+      <span v-if="rssStatus.total > 0" class="mobile-rss-count">
+        {{ rssStatus.completed }}/{{ rssStatus.total }}
+      </span>
+    </div>
     <!-- 登录后提示默认凭据，允许稍后处理，也可直接进入安全设置。 -->
     <el-dialog
         v-model="defaultLoginDialogVisible"
@@ -106,13 +200,21 @@
 </template>
 
 <script setup>
-import {computed, markRaw, onMounted, ref} from "vue";
+import {computed, markRaw, onMounted, onUnmounted, ref} from "vue";
 import {useLocalStorage} from "@vueuse/core";
 import {RouterView, useRoute, useRouter} from "vue-router";
-import {Collection, Download, House, Lock, Setting, Tickets} from "@element-plus/icons-vue";
+import {Collection, Download, House, Lock, Refresh, Setting, Tickets} from "@element-plus/icons-vue";
+import {ElMessage} from "element-plus";
 import {Desktop, Moon, Sun} from "@vicons/fa";
 import {initLayout, store} from "@/js/global.js";
 import * as http from "@/js/http.js";
+import {
+  notifyRssRefreshStarted,
+  rssPercent,
+  rssStatus,
+  startRssStatusPolling,
+  stopRssStatusPolling
+} from "@/js/rss-status.js";
 
 const route = useRoute()
 const router = useRouter()
@@ -158,9 +260,32 @@ const openSecuritySettings = () => {
   router.push({path: '/settings', query: {tab: 'security'}})
 }
 
+const triggeringRefresh = ref(false)
+
+const handleQuickRefreshAll = async () => {
+  if (rssStatus.value.running || triggeringRefresh.value) {
+    return
+  }
+  triggeringRefresh.value = true
+  try {
+    const res = await http.refreshAll()
+    ElMessage.success(res.message || '已开始刷新RSS')
+    notifyRssRefreshStarted()
+  } catch {
+    // 接口层已提示错误
+  } finally {
+    triggeringRefresh.value = false
+  }
+}
+
 onMounted(() => {
   initLayout()
   checkDefaultLogin()
+  startRssStatusPolling()
+})
+
+onUnmounted(() => {
+  stopRssStatusPolling()
 })
 </script>
 
@@ -353,7 +478,289 @@ onMounted(() => {
 
 .app-nav-footer {
   padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   border-top: 1px solid var(--app-border);
+}
+
+.rss-status-card {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--el-fill-color-light) 90%, transparent),
+      var(--el-fill-color-lighter)
+  );
+  box-shadow: var(--app-inner-highlight);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  cursor: default;
+  user-select: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rss-status-card:hover {
+  background: var(--el-fill-color-light);
+  border-color: var(--app-border-hover);
+  color: var(--el-text-color-primary);
+}
+
+.rss-status-card.is-running {
+  border-color: color-mix(in srgb, var(--el-color-primary) 42%, transparent);
+  background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--el-color-primary) 16%, transparent),
+      color-mix(in srgb, var(--el-color-primary) 7%, transparent)
+  );
+  color: var(--el-color-primary);
+}
+
+.rss-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rss-status-card.is-running .rss-status-row {
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rss-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+}
+
+.rss-status-icon {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.rss-status-icon.is-spinning,
+.rss-pop-badge-icon .is-spinning {
+  animation: rss-spin 1.1s linear infinite;
+}
+
+.rss-status-label {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rss-status-count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rss-status-bar {
+  width: 100%;
+  height: 3.5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--el-color-primary) 20%, transparent);
+}
+
+.rss-status-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--el-color-primary), color-mix(in srgb, var(--el-color-primary) 65%, #38bdf8));
+  transition: width 0.28s ease;
+}
+
+.rss-status-bar-fill.is-indeterminate,
+.rss-pop-progress-fill.is-indeterminate {
+  width: 42%;
+  animation: rss-indeterminate 1.2s ease-in-out infinite;
+}
+
+.rss-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px;
+}
+
+.rss-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rss-pop-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rss-pop-badge-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.24);
+}
+
+.rss-pop-badge-icon.is-running {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 15%, transparent);
+  border-color: color-mix(in srgb, var(--el-color-primary) 32%, transparent);
+}
+
+.rss-pop-heading {
+  min-width: 0;
+}
+
+.rss-pop-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--el-text-color-primary);
+}
+
+.rss-pop-subtitle {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--el-text-color-secondary);
+}
+
+.rss-pop-pill {
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.13);
+  border: 1px solid rgba(52, 211, 153, 0.26);
+}
+
+.rss-pop-pill.is-running {
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--el-color-primary) 30%, transparent);
+}
+
+.rss-pop-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+}
+
+.rss-pop-progress {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--el-fill-color-light);
+}
+
+.rss-pop-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--el-color-primary), color-mix(in srgb, var(--el-color-primary) 65%, #38bdf8));
+  transition: width 0.28s ease;
+}
+
+.rss-pop-current {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--el-text-color-regular);
+}
+
+.rss-pop-current-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 14%, transparent);
+}
+
+.rss-pop-current-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rss-pop-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--el-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rss-pop-meta strong {
+  color: var(--el-text-color-primary);
+  font-weight: 600;
+}
+
+.rss-pop-action {
+  width: 100%;
+  height: 34px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.mobile-rss-pill {
+  display: none;
+}
+
+@keyframes rss-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rss-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
 }
 
 .theme-toggle-btn {
@@ -445,6 +852,41 @@ onMounted(() => {
 
   .app-main {
     height: 100%;
+  }
+
+  .mobile-rss-pill {
+    position: fixed;
+    right: 12px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 12;
+    max-width: calc(100vw - 24px);
+    height: 32px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--el-color-primary) 38%, transparent);
+    background: var(--app-surface-strong);
+    backdrop-filter: blur(12px);
+    color: var(--el-color-primary);
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--app-shadow);
+  }
+
+  .mobile-rss-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--el-text-color-primary);
+    font-weight: 500;
+  }
+
+  .mobile-rss-count {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
   }
 }
 </style>

@@ -69,12 +69,12 @@
                   评分
                 </el-text>
               </el-dropdown-item>
-              <el-dropdown-item @click="refreshAni" divided>
+              <el-dropdown-item :disabled="rssStatus.running" @click="refreshAni" divided>
                 <el-text>
                   <el-icon>
                     <RefreshRight/>
                   </el-icon>
-                  刷新
+                  {{ rssStatus.running ? '刷新中…' : '刷新' }}
                 </el-text>
               </el-dropdown-item>
               <el-dropdown-item @click="scrape(false)">
@@ -135,6 +135,7 @@ import {ElMessage, ElText} from "element-plus";
 import {coverClickAction, showLastDownloadTime, showScore, toApiFile} from "@/js/global.js";
 import {fromNow} from "@/js/format.js";
 import * as http from "@/js/http.js";
+import {notifyRssRefreshStarted, rssStatus} from "@/js/rss-status.js";
 
 const actionsVisible = ref(false)
 const props = defineProps(["item"])
@@ -178,8 +179,14 @@ const updateText = computed(() => {
 
 // 从封面菜单直接刷新当前订阅。
 const refreshAni = () => {
+  if (rssStatus.value.running) {
+    return
+  }
   http.refreshAni(props.item)
-      .then(res => ElMessage.success(res.message))
+      .then(res => {
+        ElMessage.success(res.message)
+        notifyRssRefreshStarted()
+      })
 }
 
 // 从封面菜单发起普通或强制刮削。
