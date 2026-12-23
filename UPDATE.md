@@ -18,4 +18,4 @@
 
 ### 功能与体验优化
 
-- chore: 更新 插件源、主题源
+- **Passkey 通行密钥登录**：支持通过 HTTPS 域名或 `localhost` 绑定与使用设备通行密钥（Touch ID / Face ID / Windows Hello / 安全密钥）免密登录，可在「设置 → 安全」中管理、重命名与删除，凭据保存于 `passkeys.json` 并自动纳入系统备份与还原。
