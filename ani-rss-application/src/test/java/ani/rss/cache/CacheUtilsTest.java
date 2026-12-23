@@ -16,35 +16,35 @@ class CacheUtilsTest {
 
     @Test
     void basicOperationsAndNullSafety() {
-        CacheUtils.TtlCache cache = CacheUtils.newCache(64);
+        CacheUtils.TtlCache cache = new CacheUtils.TtlCache(64);
 
         assertNull(cache.get(null));
         assertFalse(cache.containsKey(null));
-        assertDoesNotThrow(() -> cache.put(null, "v"));
+        assertDoesNotThrow(() -> cache.put(null, "v", 0));
         assertDoesNotThrow(() -> cache.remove(null));
         assertNull(cache.take(null));
 
-        cache.put("k1", "v1");
+        cache.put("k1", "v1", 0);
         assertTrue(cache.containsKey("k1"));
         assertEquals("v1", cache.get("k1"));
 
         // put null value 视为删除
-        cache.put("k1", null);
+        cache.put("k1", null, 0);
         assertFalse(cache.containsKey("k1"));
         assertNull(cache.get("k1"));
 
-        cache.put("k2", "v2");
+        cache.put("k2", "v2", 0);
         cache.remove("k2");
         assertNull(cache.get("k2"));
     }
 
     @Test
     void perEntryTtlExpiration() throws InterruptedException {
-        CacheUtils.TtlCache cache = CacheUtils.newCache(64);
+        CacheUtils.TtlCache cache = new CacheUtils.TtlCache(64);
 
         cache.put("short", "s", 60);
         cache.put("long", "l", 2_000);
-        cache.put("forever", "f");
+        cache.put("forever", "f", 0);
 
         assertEquals("s", cache.get("short"));
         assertEquals("l", cache.get("long"));
@@ -60,7 +60,7 @@ class CacheUtilsTest {
 
     @Test
     void atomicTakeConsumesOnlyOnceUnderConcurrency() throws Exception {
-        CacheUtils.TtlCache cache = CacheUtils.newCache(64);
+        CacheUtils.TtlCache cache = new CacheUtils.TtlCache(64);
         cache.put("challenge-1", "secret", TimeUnit.MINUTES.toMillis(1));
 
         int threads = 16;
@@ -95,7 +95,7 @@ class CacheUtilsTest {
 
     @Test
     void atomicComputeHasNoLostUpdates() throws Exception {
-        CacheUtils.TtlCache cache = CacheUtils.newCache(64);
+        CacheUtils.TtlCache cache = new CacheUtils.TtlCache(64);
         int threads = 10;
         int perThread = 50;
         CountDownLatch startLatch = new CountDownLatch(1);
@@ -125,33 +125,10 @@ class CacheUtilsTest {
     }
 
     @Test
-    void singleFlightLoaderAndNullNotCached() {
-        CacheUtils.TtlCache cache = CacheUtils.newCache(64);
-        AtomicInteger calls = new AtomicInteger();
-
-        String v1 = cache.get("load-key", () -> {
-            calls.incrementAndGet();
-            return "loaded";
-        }, TimeUnit.MINUTES.toMillis(1));
-        String v2 = cache.get("load-key", () -> {
-            calls.incrementAndGet();
-            return "loaded-2";
-        }, TimeUnit.MINUTES.toMillis(1));
-
-        assertEquals("loaded", v1);
-        assertEquals("loaded", v2);
-        assertEquals(1, calls.get());
-
-        // loader 返回 null 时不缓存
-        assertNull(cache.get("null-key", () -> null, TimeUnit.MINUTES.toMillis(1)));
-        assertFalse(cache.containsKey("null-key"));
-    }
-
-    @Test
     void securityCacheIsIsolatedFromDefaultCache() {
         String key = "CacheUtilsTest#isolated";
         try {
-            CacheUtils.put(key, "default-val", TimeUnit.MINUTES.toMillis(1));
+            CacheUtils.put(key, "default-val");
             CacheUtils.security().put(key, "security-val", TimeUnit.MINUTES.toMillis(1));
 
             assertEquals("default-val", CacheUtils.get(key));

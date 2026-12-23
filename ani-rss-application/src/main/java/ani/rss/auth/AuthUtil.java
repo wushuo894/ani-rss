@@ -14,6 +14,7 @@ import cn.hutool.core.codec.Base64;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.net.NetUtil;
 import cn.hutool.core.text.StrFormatter;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
@@ -203,7 +204,7 @@ public class AuthUtil {
     public static Boolean test(HttpServletRequest request, AuthType authType) {
         Class<? extends Function<HttpServletRequest, Boolean>> clazz = authType.getClazz();
         String name = clazz.getName();
-        Function<HttpServletRequest, Boolean> function = MAP.computeIfAbsent(name, k -> ReflectUtil.newInstance(clazz));
+        Function<HttpServletRequest, Boolean> function = MAP.computeIfAbsent(name, _ -> ReflectUtil.newInstance(clazz));
         return function.apply(request);
     }
 
@@ -225,21 +226,12 @@ public class AuthUtil {
         // 1 天内将不再允许尝试
         long timeout = TimeUnit.DAYS.toMillis(1);
 
-        int count;
-        if (isAdd) {
-            // 仅在新增失败时原子递增并刷新过期时间，避免正常访问反复延长封禁窗口
-            Integer updated = CacheUtils.security().compute(
-                    key,
-                    (Integer current) -> (Objects.isNull(current) ? 0 : current) + 1,
-                    timeout
-            );
-            count = Objects.nonNull(updated) ? updated : 0;
-        } else {
-            Integer current = CacheUtils.security().get(key);
-            if (Objects.isNull(current)) {
-                return;
-            }
-            count = current;
+        // 仅在新增失败时原子递增并刷新过期时间，避免正常访问反复延长封禁窗口
+        Integer count = isAdd
+                ? CacheUtils.security().compute(key, (Integer current) -> ObjectUtil.defaultIfNull(current, 0) + 1, timeout)
+                : CacheUtils.security().get(key);
+        if (Objects.isNull(count)) {
+            return;
         }
 
         // 失败 30 次

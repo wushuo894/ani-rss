@@ -7,8 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,19 +40,11 @@ public class JsonWriter {
         Path temp = null;
         try {
             Path parent = target.getParent();
-            if (Objects.nonNull(parent)) {
-                Files.createDirectories(parent);
-            }
+            Files.createDirectories(parent);
             temp = Files.createTempFile(parent, target.getFileName() + ".", ".tmp");
 
-            byte[] bytes = GsonStatic.toJson(object).getBytes(StandardCharsets.UTF_8);
-            try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
-                ByteBuffer buffer = ByteBuffer.wrap(bytes);
-                while (buffer.hasRemaining()) {
-                    channel.write(buffer);
-                }
-                channel.force(true);
-            }
+            Files.writeString(temp, GsonStatic.toJson(object), StandardCharsets.UTF_8,
+                    StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.SYNC);
 
             FileUtils.move(temp, target);
             temp = null;

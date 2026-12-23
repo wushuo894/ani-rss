@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.File;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * JSON 文件读取器（缺失时通过 JsonWriter 原子落盘默认值，空文件安全回退）
@@ -32,20 +33,7 @@ public class JsonReader {
     }
 
     public <T> T toObject(Class<T> tClass, T defaultValue) {
-        if (jsonFile.exists()) {
-            String json = FileUtil.readUtf8String(jsonFile);
-            if (StrUtil.isBlank(json)) {
-                log.warn("JSON 文件内容为空，回退默认值: {}", jsonFile);
-                return defaultValue;
-            }
-            T parsed = GsonStatic.fromJson(json, tClass);
-            return Objects.nonNull(parsed) ? parsed : defaultValue;
-        }
-        if (Objects.nonNull(defaultValue)) {
-            JsonWriter.getInstance(jsonFile).writer(defaultValue);
-            return defaultValue;
-        }
-        return null;
+        return readOrDefault(json -> GsonStatic.fromJson(json, tClass), defaultValue);
     }
 
     public <T> List<T> toList(Class<T> tClass) {
@@ -55,13 +43,17 @@ public class JsonReader {
     }
 
     public <T> List<T> toList(Class<T> tClass, List<T> defaultValue) {
+        return readOrDefault(json -> GsonStatic.fromJsonList(json, tClass), defaultValue);
+    }
+
+    private <R> R readOrDefault(Function<String, R> parser, R defaultValue) {
         if (jsonFile.exists()) {
             String json = FileUtil.readUtf8String(jsonFile);
             if (StrUtil.isBlank(json)) {
-                log.warn("JSON 列表文件内容为空，回退默认值: {}", jsonFile);
+                log.warn("JSON 文件内容为空，回退默认值: {}", jsonFile);
                 return defaultValue;
             }
-            List<T> parsed = GsonStatic.fromJsonList(json, tClass);
+            R parsed = parser.apply(json);
             return Objects.nonNull(parsed) ? parsed : defaultValue;
         }
         if (Objects.nonNull(defaultValue)) {

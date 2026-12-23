@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * 基于 Caffeine 的本地内存缓存工具（支持逐条 TTL、原子操作与安全缓存隔离）
@@ -18,7 +17,6 @@ public class CacheUtils {
 
     private static final long DEFAULT_MAX_SIZE = 1024L * 8;
     private static final long SECURITY_MAX_SIZE = 1024L * 4;
-    private static final long MAX_TTL_MS = Long.MAX_VALUE / 1_000_000L;
 
     /**
      * 通用业务缓存池（剧集元数据、提醒去重、代理列表等）
@@ -37,23 +35,15 @@ public class CacheUtils {
         return SECURITY_CACHE;
     }
 
-    /**
-     * 创建独立的 Caffeine TTL 缓存实例
-     */
-    public static TtlCache newCache(long maxSize) {
-        return new TtlCache(maxSize);
-    }
-
     public static <V> V get(Object key) {
         return DEFAULT_CACHE.get(key);
     }
 
-    public static <V> V get(Object key, Supplier<V> loader, long timeout) {
-        return DEFAULT_CACHE.get(key, loader, timeout);
-    }
-
+    /**
+     * 兼容旧调用方，写入不按时间过期的缓存条目。
+     */
     public static void put(Object key, Object object) {
-        DEFAULT_CACHE.put(key, object);
+        put(key, object, 0);
     }
 
     public static void put(Object key, Object object, long timeout) {
@@ -68,14 +58,6 @@ public class CacheUtils {
         DEFAULT_CACHE.remove(key);
     }
 
-    public static <V> V take(Object key) {
-        return DEFAULT_CACHE.take(key);
-    }
-
-    public static <V> V compute(Object key, Function<V, V> remappingFunction, long timeout) {
-        return DEFAULT_CACHE.compute(key, remappingFunction, timeout);
-    }
-
     /**
      * 支持逐条自定义 TTL 与原子复合操作的 Caffeine 缓存封装
      */
@@ -83,7 +65,7 @@ public class CacheUtils {
 
         private final Cache<Object, CacheEntry> cache;
 
-        private TtlCache(long maxSize) {
+        TtlCache(long maxSize) {
             this.cache = Caffeine.newBuilder()
                     .maximumSize(maxSize)
                     .expireAfter(new Expiry<Object, CacheEntry>() {
@@ -115,25 +97,6 @@ public class CacheUtils {
             log.debug("get key [{}]", key);
             CacheEntry entry = cache.getIfPresent(key);
             return Objects.nonNull(entry) ? (V) entry.value() : null;
-        }
-
-        /**
-         * 原子按需加载（防并发缓存击穿）；loader 返回 null 时不写入缓存
-         */
-        @SuppressWarnings("unchecked")
-        public <V> V get(Object key, Supplier<V> loader, long timeout) {
-            if (Objects.isNull(key)) {
-                return null;
-            }
-            CacheEntry entry = cache.asMap().computeIfAbsent(key, k -> {
-                V loaded = loader.get();
-                return Objects.nonNull(loaded) ? CacheEntry.of(loaded, timeout) : null;
-            });
-            return Objects.nonNull(entry) ? (V) entry.value() : null;
-        }
-
-        public void put(Object key, Object object) {
-            put(key, object, 0L);
         }
 
         public void put(Object key, Object object, long timeout) {
@@ -196,12 +159,7 @@ public class CacheUtils {
 
     private record CacheEntry(Object value, long ttlNanos) {
         static CacheEntry of(Object value, long timeoutMs) {
-            if (timeoutMs <= 0) {
-                return new CacheEntry(value, Long.MAX_VALUE);
-            }
-            long nanos = timeoutMs >= MAX_TTL_MS
-                    ? Long.MAX_VALUE
-                    : TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+            long nanos = timeoutMs <= 0 ? Long.MAX_VALUE : TimeUnit.MILLISECONDS.toNanos(timeoutMs);
             return new CacheEntry(value, nanos);
         }
     }

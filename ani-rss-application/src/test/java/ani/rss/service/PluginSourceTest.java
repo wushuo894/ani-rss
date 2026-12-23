@@ -15,9 +15,11 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.context.support.GenericApplicationContext;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +94,7 @@ class PluginSourceTest {
     }
 
     @Test
-    void testPluginsMultiSourceAggregationAndOfficialPriority() {
+    void testPluginsMultiSourceAggregationAndOfficialPriority() throws IOException {
         registerJson("/official-plugins.json", 200, """
                 {
                   "tags": ["通知"],
@@ -170,7 +172,10 @@ class PluginSourceTest {
         )));
 
         PluginService pluginService = new PluginService(props, new GithubService());
-        PluginSource result = pluginService.list(true);
+        // 新近写入的空缓存也应回源，并用有效索引覆盖。
+        Path cache = Files.writeString(tempDir.resolve("plugins.json"), "");
+        PluginSource result = pluginService.list(false);
+        assertFalse(Files.readString(cache).isBlank());
 
         assertEquals(List.of("通知", "下载器"), result.getTags());
         assertEquals(2, result.getPlugins().size());

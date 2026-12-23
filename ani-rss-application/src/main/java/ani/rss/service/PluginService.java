@@ -596,21 +596,17 @@ public class PluginService {
         File configDir = ConfigUtil.getConfigDir();
         File cacheFile = new File(configDir, CACHE_FILE_NAME);
 
-        if (cacheFile.exists()) {
-            if (cacheFile.lastModified() < DateUtil.offsetDay(new Date(), -1).getTime()) {
-                refresh = true;
+        if (!refresh && cacheFile.lastModified() >= DateUtil.offsetDay(new Date(), -1).getTime()) {
+            // 空缓存按未命中处理，拉取成功后重新写入索引。
+            PluginSource cached = JsonReader.getInstance(cacheFile).toObject(PluginSource.class, null);
+            if (cached != null) {
+                return cached;
             }
-        } else {
-            refresh = true;
         }
 
-        if (refresh) {
-            PluginSource merged = fetchAndMergeSources();
-            JsonWriter.getInstance(cacheFile).writer(merged);
-            return merged;
-        }
-
-        return JsonReader.getInstance(cacheFile).toObject(PluginSource.class);
+        PluginSource merged = fetchAndMergeSources();
+        JsonWriter.getInstance(cacheFile).writer(merged);
+        return merged;
     }
 
     /**
