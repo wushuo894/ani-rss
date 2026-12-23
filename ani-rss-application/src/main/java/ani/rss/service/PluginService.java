@@ -4,8 +4,11 @@ import ani.rss.commons.GsonStatic;
 import ani.rss.commons.MavenUtils;
 import ani.rss.config.AniRssProperties;
 import ani.rss.download.BaseDownload;
-import ani.rss.entity.*;
-import ani.rss.entity.plugin.*;
+import ani.rss.entity.UpdateInfo;
+import ani.rss.entity.plugin.CustomPluginSource;
+import ani.rss.entity.plugin.PluginInfo;
+import ani.rss.entity.plugin.PluginSource;
+import ani.rss.entity.plugin.PluginSources;
 import ani.rss.handle.JsonReader;
 import ani.rss.handle.JsonWriter;
 import ani.rss.notification.BaseNotification;
@@ -485,12 +488,9 @@ public class PluginService {
      */
     public List<String> updateAll() {
         PluginSource source = list(true);
-        List<PluginInfo> targets = CollUtil.emptyIfNull(source.getPlugins())
+        List<PluginInfo> targets = source.getPlugins()
                 .stream()
-                .filter(Objects::nonNull)
-                .filter(p -> BooleanUtil.isTrue(p.getInstalled())
-                        && BooleanUtil.isTrue(p.getHasUpdate())
-                        && BooleanUtil.isTrue(p.getCompatible())
+                .filter(p -> p.getInstalled() && p.getHasUpdate() && p.getCompatible()
                         && StrUtil.isAllNotBlank(p.getOwner(), p.getRepo(), p.getFilename()))
                 .toList();
 

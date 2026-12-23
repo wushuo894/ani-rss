@@ -32,7 +32,6 @@ public class RssSourceService {
      * 查询指定数据源的统一番剧目录
      */
     public RssSourceCatalog list(RssSourceQueryDTO query) {
-        Assert.notNull(query, "查询参数不能为空");
         RssSourceProvider provider = resolveProvider(query.getSource());
         return provider.listCatalog(query);
     }
@@ -41,7 +40,6 @@ public class RssSourceService {
      * 查询指定数据源的统一字幕组列表
      */
     public List<RssSourceGroup> getGroups(RssSourceGroupQueryDTO query) {
-        Assert.notNull(query, "查询参数不能为空");
         Assert.isTrue(StrUtil.isNotBlank(query.getId()), "番剧查询凭证 id 不能为空");
         RssSourceProvider provider = resolveProvider(query.getSource());
         return provider.listGroups(query);

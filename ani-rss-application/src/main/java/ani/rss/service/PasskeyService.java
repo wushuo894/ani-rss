@@ -144,8 +144,6 @@ public class PasskeyService {
      * 校验浏览器返回的注册凭据并持久化到 passkeys.json
      */
     public PasskeyView verifyRegistration(PasskeyRegisterVerifyRequest req, HttpServletRequest request) {
-        Assert.notNull(req, "注册参数不能为空");
-
         String challengeId = req.getChallengeId();
         String attestationObjectStr = req.getAttestationObject();
         String clientDataJSONStr = req.getClientDataJSON();
@@ -285,8 +283,6 @@ public class PasskeyService {
      */
     public String verifyAuthentication(PasskeyLoginVerifyRequest req, HttpServletRequest request) {
         AuthUtil.limitLoginAttempts(false);
-
-        Assert.notNull(req, "登录参数不能为空");
 
         String challengeId = req.getChallengeId();
         String credentialId = req.getCredentialId();

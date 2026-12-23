@@ -36,8 +36,7 @@ public final class RssSourceConverter {
             return catalog;
         }
 
-        List<RssSourceCatalog.Season> seasons = Optional.ofNullable(mikan.getSeasons())
-                .orElse(Collections.emptyList())
+        List<RssSourceCatalog.Season> seasons = CollUtil.emptyIfNull(mikan.getSeasons())
                 .stream()
                 .map(s -> new RssSourceCatalog.Season()
                         .setValue(s.getSeasonLabel())
@@ -53,12 +52,10 @@ public final class RssSourceConverter {
                 .findFirst()
                 .orElse("");
 
-        List<RssSourceCatalog.Week> weeks = Optional.ofNullable(mikan.getWeeks())
-                .orElse(Collections.emptyList())
+        List<RssSourceCatalog.Week> weeks = CollUtil.emptyIfNull(mikan.getWeeks())
                 .stream()
                 .map(w -> {
-                    List<RssSourceCatalog.AnimeItem> items = Optional.ofNullable(w.getItems())
-                            .orElse(Collections.emptyList())
+                    List<RssSourceCatalog.AnimeItem> items = CollUtil.emptyIfNull(w.getItems())
                             .stream()
                             .map(RssSourceConverter::fromMikanInfo)
                             .toList();
@@ -113,8 +110,7 @@ public final class RssSourceConverter {
                     String bangumiId = extractQueryParam(rss, "bangumiId");
                     String animeKey = StrUtil.blankToDefault(bangumiId, StrUtil.blankToDefault(bgmId, rss));
 
-                    List<RssSourceItem> items = Optional.ofNullable(g.getItems())
-                            .orElse(Collections.emptyList())
+                    List<RssSourceItem> items = CollUtil.emptyIfNull(g.getItems())
                             .stream()
                             .map(it -> new RssSourceItem()
                                     .setTitle(it.getTitle())
@@ -159,8 +155,7 @@ public final class RssSourceConverter {
         }
 
         String currentSeason = StrUtil.blankToDefault(aniBT.getRequestedSeason(), aniBT.getCurrentSeason());
-        List<RssSourceCatalog.Season> seasons = Optional.ofNullable(aniBT.getAvailableSeasons())
-                .orElse(Collections.emptyList())
+        List<RssSourceCatalog.Season> seasons = CollUtil.emptyIfNull(aniBT.getAvailableSeasons())
                 .stream()
                 .map(s -> new RssSourceCatalog.Season()
                         .setValue(s)
@@ -168,12 +163,10 @@ public final class RssSourceConverter {
                         .setSelected(Objects.equals(s, currentSeason)))
                 .toList();
 
-        List<RssSourceCatalog.Week> weeks = Optional.ofNullable(aniBT.getByWeekday())
-                .orElse(Collections.emptyList())
+        List<RssSourceCatalog.Week> weeks = CollUtil.emptyIfNull(aniBT.getByWeekday())
                 .stream()
                 .map(w -> {
-                    List<RssSourceCatalog.AnimeItem> items = Optional.ofNullable(w.getAnimes())
-                            .orElse(Collections.emptyList())
+                    List<RssSourceCatalog.AnimeItem> items = CollUtil.emptyIfNull(w.getAnimes())
                             .stream()
                             .map(RssSourceConverter::fromAniBTAnime)
                             .toList();
@@ -237,8 +230,7 @@ public final class RssSourceConverter {
         return groups.stream()
                 .map(g -> {
                     String bgmId = StrUtil.blankToDefault(g.getBgmId(), "");
-                    List<RssSourceItem> items = Optional.ofNullable(g.getItems())
-                            .orElse(Collections.emptyList())
+                    List<RssSourceItem> items = CollUtil.emptyIfNull(g.getItems())
                             .stream()
                             .map(it -> new RssSourceItem()
                                     .setTitle(it.getTitle())
@@ -278,8 +270,7 @@ public final class RssSourceConverter {
 
         List<RssSourceCatalog.Week> weeks = weekList.stream()
                 .map(w -> {
-                    List<RssSourceCatalog.AnimeItem> items = Optional.ofNullable(w.getSubjects())
-                            .orElse(Collections.emptyList())
+                    List<RssSourceCatalog.AnimeItem> items = CollUtil.emptyIfNull(w.getSubjects())
                             .stream()
                             .map(RssSourceConverter::fromAnimeGardenSubject)
                             .toList();
@@ -318,8 +309,7 @@ public final class RssSourceConverter {
         return groups.stream()
                 .map(g -> {
                     String bgmId = StrUtil.blankToDefault(g.getBgmId(), "");
-                    List<RssSourceItem> items = Optional.ofNullable(g.getItems())
-                            .orElse(Collections.emptyList())
+                    List<RssSourceItem> items = CollUtil.emptyIfNull(g.getItems())
                             .stream()
                             .map(it -> new RssSourceItem()
                                     .setTitle(it.getTitle())

@@ -18,12 +18,12 @@ public class PluginSource implements Serializable {
     /**
      * 分类标签列表
      */
-    private List<String> tags;
+    private List<String> tags = new ArrayList<>();
 
     /**
      * 插件列表
      */
-    private List<PluginInfo> plugins;
+    private List<PluginInfo> plugins = new ArrayList<>();
 
     /**
      * 当前运行的 ani-rss 版本号
@@ -64,10 +64,10 @@ public class PluginSource implements Serializable {
      * 对标签与插件列表执行保序去重（按 filename 与 id 保留先出现的条目）
      */
     public PluginSource distinct() {
-        this.tags = CollUtil.distinct(CollUtil.emptyIfNull(this.tags));
+        this.tags = CollUtil.distinct(this.tags);
 
         List<PluginInfo> distinctPlugins = CollUtil.distinct(
-                CollUtil.emptyIfNull(this.plugins),
+                this.plugins,
                 plugin -> StrUtil.trim(plugin.getFilename()).toLowerCase(Locale.ROOT),
                 false
         );

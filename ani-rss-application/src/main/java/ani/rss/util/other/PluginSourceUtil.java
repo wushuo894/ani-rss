@@ -14,7 +14,10 @@ import cn.hutool.core.util.URLUtil;
 import cn.hutool.http.HttpUtil;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
@@ -53,7 +56,7 @@ public class PluginSourceUtil {
                 .setEnabled(true);
         return new PluginSources()
                 .setOfficial(official)
-                .setCustom(new ArrayList<>(CollUtil.emptyIfNull(customSources)));
+                .setCustom(customSources);
     }
 
     /**
