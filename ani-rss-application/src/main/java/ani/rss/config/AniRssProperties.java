@@ -19,12 +19,12 @@ public class AniRssProperties {
     /**
      * 主题列表远程 JSON 地址
      */
-    private String themesSource = "https://ani-rss-css.wushuo.top/themes.json";
+    private String themesSource = "https://ani-rss-themes.wushuo.top/themes.json";
 
     /**
      * 插件源远程 JSON 地址
      */
-    private String pluginsSource = "https://ani-rss-plugin-source.wushuo.top/plugins.json";
+    private String pluginsSource = "https://ani-rss-plugins-sources.wushuo.top/plugins.json";
 
     /**
      * 番剧 RSS 数据源默认地址配置

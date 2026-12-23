@@ -48,7 +48,7 @@ public final class RssSourceConverter {
                 .toList();
 
         String currentSeason = seasons.stream()
-                .filter(s -> Boolean.TRUE.equals(s.getSelected()))
+                .filter(RssSourceCatalog.Season::getSelected)
                 .map(RssSourceCatalog.Season::getValue)
                 .findFirst()
                 .orElse("");

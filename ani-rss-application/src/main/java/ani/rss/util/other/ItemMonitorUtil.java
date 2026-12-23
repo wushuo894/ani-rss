@@ -34,7 +34,7 @@ public final class ItemMonitorUtil {
     public static List<Integer> omitList(Ani ani, List<Item> items) {
         ArrayList<Integer> list = new ArrayList<>();
         Config config = ConfigUtil.snapshot();
-        if (!Boolean.TRUE.equals(config.getOmit())) {
+        if (!config.getOmit()) {
             return list;
         }
         if (items.isEmpty() || !Boolean.TRUE.equals(ani.getOmit()) || Boolean.TRUE.equals(ani.getOva())) {
@@ -99,7 +99,7 @@ public final class ItemMonitorUtil {
      */
     public static int currentEpisodeNumber(Ani ani, List<Item> items) {
         Config config = ConfigUtil.snapshot();
-        if (Boolean.TRUE.equals(config.getStandbyRss()) && Boolean.TRUE.equals(config.getCoexist())) {
+        if (config.getStandbyRss() && config.getCoexist()) {
             // 开启多字幕组共存模式则只计算主 RSS 集数
             items = items.stream()
                     .filter(Item::getMaster)
@@ -129,11 +129,11 @@ public final class ItemMonitorUtil {
     public static void procrastinating(Ani ani, List<Item> items) {
         Config config = ConfigUtil.snapshot();
         Integer procrastinatingDay = config.getProcrastinatingDay();
-        if (!Boolean.TRUE.equals(config.getProcrastinating()) || !Boolean.TRUE.equals(ani.getProcrastinating())) {
+        if (!config.getProcrastinating() || !Boolean.TRUE.equals(ani.getProcrastinating())) {
             return;
         }
 
-        if (Boolean.TRUE.equals(config.getProcrastinatingMasterOnly())) {
+        if (config.getProcrastinatingMasterOnly()) {
             items = items.stream()
                     .filter(Item::getMaster)
                     .toList();

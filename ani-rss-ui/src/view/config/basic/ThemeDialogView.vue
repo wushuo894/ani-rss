@@ -111,7 +111,7 @@
       </el-scrollbar>
 
       <div class="theme-dialog-footer">
-        <el-link type="primary" href="https://github.com/wushuo894/ani-rss-css" target="_blank">
+        <el-link type="primary" href="https://github.com/wushuo894/ani-rss-themes" target="_blank">
           浏览社区主题仓库 →
         </el-link>
         <div class="theme-dialog-actions">

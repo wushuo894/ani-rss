@@ -498,8 +498,7 @@ public class PasskeyService {
     }
 
     private static boolean isTrustedReverseProxy(HttpServletRequest request) {
-        Boolean enabled = ConfigUtil.CONFIG.getReverseProxyTrustIpListEnabled();
-        if (!Boolean.TRUE.equals(enabled)) {
+        if (!ConfigUtil.CONFIG.getReverseProxyTrustIpListEnabled()) {
             return false;
         }
         List<String> trustList = ConfigUtil.CONFIG.getReverseProxyTrustIpList();

@@ -48,7 +48,7 @@ public final class BgmMetadataUtil {
         String nameCn = bgmInfo.getNameCn();
         String title = StrUtil.blankToDefault(nameCn, name);
 
-        if (Boolean.TRUE.equals(bgmJpName)) {
+        if (bgmJpName) {
             title = name;
         }
 
@@ -68,7 +68,7 @@ public final class BgmMetadataUtil {
         String title = getFinalName(bgmInfo);
         Date date = bgmInfo.getDate();
 
-        if (Boolean.TRUE.equals(titleYear)) {
+        if (titleYear) {
             title = StrFormatter.format("{} ({})", title, DateUtil.year(date));
         }
 
