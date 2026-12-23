@@ -7,6 +7,7 @@ import ani.rss.service.PluginService;
 import ani.rss.service.TaskService;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.ConfigUtil;
+import ani.rss.util.other.PasskeyUtil;
 import cn.hutool.core.net.NetUtil;
 import cn.hutool.core.util.RuntimeUtil;
 import jakarta.annotation.Resource;
@@ -39,6 +40,7 @@ public class Runner implements ApplicationRunner {
             PluginService.loadPlugins();
             ConfigUtil.load();
             AniUtil.load();
+            PasskeyUtil.load();
             taskService.start();
 
             String version = MavenUtils.getVersion();

@@ -4,6 +4,7 @@ import ani.rss.commons.FileUtils;
 import ani.rss.entity.Config;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.ConfigUtil;
+import ani.rss.util.other.PasskeyUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
@@ -72,7 +73,7 @@ public class BackupService {
         File configDir = ConfigUtil.getConfigDir();
         List<File> backupFiles = Stream.of(
                         "files", "torrents", "plugins",
-                        AniUtil.FILE_NAME, ConfigUtil.FILE_NAME
+                        AniUtil.FILE_NAME, ConfigUtil.FILE_NAME, PasskeyUtil.FILE_NAME
                 )
                 .map(s -> new File(configDir, s))
                 .filter(File::exists)

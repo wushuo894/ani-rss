@@ -76,6 +76,11 @@
                 <artifactId>bencode</artifactId>
                 <version>1.4.2</version>
             </dependency>
+            <dependency>
+                <groupId>com.webauthn4j</groupId>
+                <artifactId>webauthn4j-core</artifactId>
+                <version>0.32.1.RELEASE</version>
+            </dependency>
 
             <!-- Swagger -->
             <dependency>

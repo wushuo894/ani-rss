@@ -58,6 +58,22 @@
               @click="login">
             登录
           </el-button>
+
+          <template v-if="passkeyAvailable">
+            <div class="login-divider">
+              <span>或</span>
+            </div>
+            <el-button
+                class="login-passkey-btn"
+                size="large"
+                :loading="passkeyLoading"
+                @click="loginWithPasskey">
+              <el-icon class="el-icon--left">
+                <Key/>
+              </el-icon>
+              使用通行密钥登录
+            </el-button>
+          </template>
         </el-form>
       </div>
     </div>
@@ -87,11 +103,18 @@
 <script setup>
 import {onMounted, ref} from "vue";
 import * as http from "@/js/http.js";
+import {
+  formatPasskeyError,
+  getPasskeyUnsupportedReason,
+  startPasskeyAuthentication
+} from "@/js/passkey.js";
 import {Key, User} from "@element-plus/icons-vue";
 import {ElMessage} from "element-plus";
 import {authorization, rememberThePassword} from "@/js/global.js";
 
 let loading = ref(false)
+let passkeyLoading = ref(false)
+let passkeyAvailable = ref(false)
 
 let user = ref({
   username: '',
@@ -146,8 +169,53 @@ let test = () => {
       })
 }
 
+/**
+ * 查询当前域名是否已绑定 Passkey
+ */
+let checkPasskeyStatus = () => {
+  if (getPasskeyUnsupportedReason()) {
+    passkeyAvailable.value = false
+    return
+  }
+  http.passkeyStatus()
+      .then(res => {
+        passkeyAvailable.value = Boolean(res?.data?.available && res?.data?.hasPasskey)
+      })
+      .catch(() => {
+        passkeyAvailable.value = false
+      })
+}
+
+/**
+ * 使用 Passkey 登录
+ */
+let loginWithPasskey = async () => {
+  if (passkeyLoading.value) {
+    return
+  }
+  passkeyLoading.value = true
+  try {
+    const optRes = await http.passkeyLoginOptions()
+    const {challengeId, publicKey} = optRes.data || {}
+    const assertion = await startPasskeyAuthentication(publicKey)
+    const verifyRes = await http.passkeyLoginVerify({
+      challengeId,
+      ...assertion
+    })
+    authorization.value = verifyRes.data
+  } catch (err) {
+    // 后端错误已由 api.js 统一提示，这里仅兜底浏览器 WebAuthn 异常
+    if (err && err.name && err.name !== 'Error') {
+      ElMessage.error(formatPasskeyError(err))
+    }
+  } finally {
+    passkeyLoading.value = false
+  }
+}
+
 onMounted(() => {
   test()
+  checkPasskeyStatus()
   let {remember, username, password} = rememberThePassword.value;
   if (remember && username && password) {
     user.value.username = username
@@ -261,6 +329,32 @@ onMounted(() => {
   margin-top: 4px;
   font-size: 14px;
   font-weight: 600;
+  border-radius: 11px;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--app-border);
+}
+
+.login-passkey-btn {
+  width: 100%;
+  height: 42px;
+  margin-left: 0;
+  font-size: 14px;
+  font-weight: 550;
   border-radius: 11px;
 }
 

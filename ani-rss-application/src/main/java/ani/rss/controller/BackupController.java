@@ -10,6 +10,7 @@ import ani.rss.service.PluginService;
 import ani.rss.service.TaskService;
 import ani.rss.util.other.AniUtil;
 import ani.rss.util.other.ConfigUtil;
+import ani.rss.util.other.PasskeyUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.text.StrFormatter;
@@ -87,6 +88,7 @@ public class BackupController extends BaseController {
         // 重新加载设置
         ConfigUtil.load();
         AniUtil.load();
+        PasskeyUtil.load();
         taskService.restart();
 
         if (FileUtil.isNotEmpty(pluginsDir)) {

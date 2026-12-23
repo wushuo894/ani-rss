@@ -414,3 +414,43 @@ export let ping = () => api.get("api/ping")
  * @returns {Promise<unknown>}
  */
 export let themes = (refresh = false) => api.get(`api/themes?refresh=${refresh}`)
+
+/**
+ * 查询当前域名 Passkey 可用状态
+ */
+export let passkeyStatus = () => api.post('api/passkey/status', null, {silent: true})
+
+/**
+ * 获取 Passkey 登录选项
+ */
+export let passkeyLoginOptions = () => api.post('api/passkey/login/options')
+
+/**
+ * 校验 Passkey 登录断言
+ */
+export let passkeyLoginVerify = (payload) => api.post('api/passkey/login/verify', payload)
+
+/**
+ * 获取已绑定的 Passkey 列表
+ */
+export let passkeyList = () => api.post('api/passkey/list')
+
+/**
+ * 获取 Passkey 注册选项
+ */
+export let passkeyRegisterOptions = () => api.post('api/passkey/register/options')
+
+/**
+ * 校验并保存 Passkey
+ */
+export let passkeyRegisterVerify = (payload) => api.post('api/passkey/register/verify', payload)
+
+/**
+ * 重命名 Passkey
+ */
+export let passkeyRename = (id, name) => api.post('api/passkey/rename', {id, name})
+
+/**
+ * 删除 Passkey
+ */
+export let passkeyDelete = (id) => api.post('api/passkey/delete', {id})
