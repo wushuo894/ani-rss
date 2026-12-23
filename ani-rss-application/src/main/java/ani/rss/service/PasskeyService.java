@@ -103,7 +103,7 @@ public class PasskeyService {
         String challengeId = IdUtil.fastSimpleUUID();
 
         ChallengeContext challengeContext = new ChallengeContext(challengeBytes, origin, rpId);
-        CacheUtils.put(REG_CHALLENGE_PREFIX + challengeId, challengeContext, CHALLENGE_TTL_MS);
+        CacheUtils.security().put(REG_CHALLENGE_PREFIX + challengeId, challengeContext, CHALLENGE_TTL_MS);
 
         String username = ConfigUtil.CONFIG.getLogin().getUsername();
         username = StrUtil.blankToDefault(username, "admin");
@@ -152,10 +152,9 @@ public class PasskeyService {
         Assert.notBlank(attestationObjectStr, "attestationObject 不能为空");
         Assert.notBlank(clientDataJSONStr, "clientDataJSON 不能为空");
 
-        // 取出并立即消费 Challenge，防止重放
+        // 原子取出并消费 Challenge，防止并发重放
         String cacheKey = REG_CHALLENGE_PREFIX + challengeId;
-        ChallengeContext challengeCtx = CacheUtils.get(cacheKey);
-        CacheUtils.remove(cacheKey);
+        ChallengeContext challengeCtx = CacheUtils.security().take(cacheKey);
         Assert.notNull(challengeCtx, "注册会话已过期，请重试");
 
         String expectedOrigin = challengeCtx.origin();
@@ -261,7 +260,7 @@ public class PasskeyService {
         String challengeId = IdUtil.fastSimpleUUID();
 
         ChallengeContext challengeContext = new ChallengeContext(challengeBytes, origin, rpId);
-        CacheUtils.put(AUTH_CHALLENGE_PREFIX + challengeId, challengeContext, CHALLENGE_TTL_MS);
+        CacheUtils.security().put(AUTH_CHALLENGE_PREFIX + challengeId, challengeContext, CHALLENGE_TTL_MS);
 
         List<Map<String, Object>> allowCredentials = toCredentialDescriptors(credentials);
 
@@ -298,8 +297,7 @@ public class PasskeyService {
         Assert.notBlank(signatureStr, "signature 不能为空");
 
         String cacheKey = AUTH_CHALLENGE_PREFIX + challengeId;
-        ChallengeContext challengeCtx = CacheUtils.get(cacheKey);
-        CacheUtils.remove(cacheKey);
+        ChallengeContext challengeCtx = CacheUtils.security().take(cacheKey);
         if (Objects.isNull(challengeCtx)) {
             AuthUtil.limitLoginAttempts(true);
             throw new IllegalArgumentException("登录验证已过期，请重试");
@@ -390,7 +388,7 @@ public class PasskeyService {
 
         // 登录成功：清除失败计数并复用现有 JWT 签发逻辑
         String ip = AuthUtil.getIp();
-        CacheUtils.remove("LimitLoginAttempts#" + ip);
+        AuthUtil.clearLimitLoginAttempts();
         AuthUtil.resetSessionId();
         log.info("Passkey 登录成功 [{}] ip: {}", saved.getName(), ip);
         return AuthUtil.getToken();

@@ -25,7 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 /**
@@ -208,6 +207,8 @@ public class AuthUtil {
         return function.apply(request);
     }
 
+    private static final String LIMIT_LOGIN_ATTEMPTS_PREFIX = "LimitLoginAttempts#";
+
     /**
      * 限制尝试次数
      *
@@ -219,31 +220,26 @@ public class AuthUtil {
             return;
         }
         String ip = AuthUtil.getIp();
-        String key = "LimitLoginAttempts#" + ip;
+        String key = LIMIT_LOGIN_ATTEMPTS_PREFIX + ip;
 
         // 1 天内将不再允许尝试
         long timeout = TimeUnit.DAYS.toMillis(1);
 
-        if (!CacheUtils.containsKey(key)) {
-            if (isAdd) {
-                CacheUtils.put(key, new AtomicInteger(1), timeout);
-            }
-            return;
-        }
-
-        AtomicInteger countAtomicInteger = CacheUtils.get(key);
-        if (Objects.isNull(countAtomicInteger)) {
-            if (isAdd) {
-                CacheUtils.put(key, new AtomicInteger(1), timeout);
-            }
-            return;
-        }
-
-        int count = isAdd ? countAtomicInteger.incrementAndGet() : countAtomicInteger.get();
-
-        // 仅在新增失败时刷新过期时间，避免正常访问反复延长封禁窗口
+        int count;
         if (isAdd) {
-            CacheUtils.put(key, countAtomicInteger, timeout);
+            // 仅在新增失败时原子递增并刷新过期时间，避免正常访问反复延长封禁窗口
+            Integer updated = CacheUtils.security().compute(
+                    key,
+                    (Integer current) -> (Objects.isNull(current) ? 0 : current) + 1,
+                    timeout
+            );
+            count = Objects.nonNull(updated) ? updated : 0;
+        } else {
+            Integer current = CacheUtils.security().get(key);
+            if (Objects.isNull(current)) {
+                return;
+            }
+            count = current;
         }
 
         // 失败 30 次
@@ -256,6 +252,23 @@ public class AuthUtil {
                 .setMessage(StrFormatter.format("失败次数过多, 已限制登录 {}", ip))
                 .setCode(ResultCode.HTTP_FORBIDDEN);
         throw new ResultException(result);
+    }
+
+    /**
+     * 清除当前请求 IP 的登录失败计数
+     */
+    public static void clearLimitLoginAttempts() {
+        clearLimitLoginAttempts(getIp());
+    }
+
+    /**
+     * 清除指定 IP 的登录失败计数
+     */
+    public static void clearLimitLoginAttempts(String ip) {
+        if (StrUtil.isBlank(ip)) {
+            return;
+        }
+        CacheUtils.security().remove(LIMIT_LOGIN_ATTEMPTS_PREFIX + ip);
     }
 
 }

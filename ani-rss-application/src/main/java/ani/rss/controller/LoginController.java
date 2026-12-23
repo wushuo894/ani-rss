@@ -1,7 +1,6 @@
 package ani.rss.controller;
 
 import ani.rss.auth.AuthUtil;
-import ani.rss.cache.CacheUtils;
 import ani.rss.entity.Config;
 import ani.rss.entity.Login;
 import ani.rss.entity.web.Result;
@@ -41,7 +40,7 @@ public class LoginController extends BaseController {
 
         if (username.equals(myUsername) && password.equals(myPassword)) {
             AuthUtil.resetSessionId();
-            clearLimitLoginAttempts();
+            AuthUtil.clearLimitLoginAttempts();
             log.info("登录成功 {} ip: {}", username, ip);
             String s = AuthUtil.getToken();
             return new Result<String>()
@@ -53,16 +52,5 @@ public class LoginController extends BaseController {
         log.warn("登陆失败 {} ip: {}", myUsername, ip);
         ThreadUtil.sleep(RandomUtil.randomInt(500, 5000));
         return Result.error("用户名或密码错误");
-    }
-
-    /**
-     * 清除限制尝试次数
-     */
-    private void clearLimitLoginAttempts() {
-        String ip = AuthUtil.getIp();
-        String key = "LimitLoginAttempts#" + ip;
-        if (CacheUtils.containsKey(key)) {
-            CacheUtils.remove(key);
-        }
     }
 }

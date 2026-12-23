@@ -2,7 +2,6 @@ package ani.rss.auth;
 
 import ani.rss.auth.enums.AuthType;
 import ani.rss.auth.fun.ApiKey;
-import ani.rss.cache.CacheUtils;
 import ani.rss.entity.Config;
 import ani.rss.entity.Global;
 import ani.rss.exception.ResultException;
@@ -38,7 +37,7 @@ class AuthUtilTest {
         config.setVerifyLoginIp(originalVerifyLoginIp);
         config.setMultiLoginForbidden(originalMultiLoginForbidden);
         Global.REQUEST.remove();
-        CacheUtils.remove("LimitLoginAttempts#10.0.0.99");
+        AuthUtil.clearLimitLoginAttempts("10.0.0.99");
     }
 
     @Test

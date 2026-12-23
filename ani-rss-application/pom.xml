@@ -111,11 +111,13 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- hutool -->
+        <!-- Caffeine 本地缓存 -->
         <dependency>
-            <groupId>cn.hutool</groupId>
-            <artifactId>hutool-cache</artifactId>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
         </dependency>
+
+        <!-- hutool -->
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-system</artifactId>
