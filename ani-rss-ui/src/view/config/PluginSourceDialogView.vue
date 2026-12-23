@@ -11,13 +11,11 @@
       <div class="source-section">
         <div class="source-section-label">内置源</div>
         <div class="source-official-card">
-          <div class="source-official-main">
-            <div class="source-official-title">
-              <span>{{ official.name }}</span>
-              <el-tag size="small" type="success" effect="plain">内置</el-tag>
-            </div>
-            <div class="source-official-url" :title="official.url">{{ official.url }}</div>
+          <div class="source-official-title">
+            <span>{{ official.name }}</span>
+            <el-tag size="small" type="success" effect="plain">内置</el-tag>
           </div>
+          <div class="source-official-url" :title="official.url">{{ official.url }}</div>
         </div>
       </div>
 
@@ -174,20 +172,13 @@ defineExpose({show})
 
 .source-official-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--app-border);
   background: var(--el-fill-color-lighter);
-}
-
-.source-official-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
 }
 
 .source-official-title {

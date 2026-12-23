@@ -3,21 +3,6 @@
  */
 
 /**
- * 判断当前环境是否支持 WebAuthn Passkey
- */
-export function isPasskeySupported() {
-    if (typeof window === 'undefined') {
-        return false
-    }
-    if (!window.isSecureContext) {
-        return false
-    }
-    return typeof window.PublicKeyCredential !== 'undefined'
-        && typeof navigator !== 'undefined'
-        && !!navigator.credentials
-}
-
-/**
  * 判断主机名是否为纯 IP（WebAuthn 规范不允许纯 IP 作为 RP ID）
  */
 function isIpHostname(hostname) {
@@ -54,7 +39,7 @@ export function getPasskeyUnsupportedReason() {
 /**
  * Base64URL 字符串转 Uint8Array
  */
-export function base64urlToBuffer(base64url) {
+function base64urlToBuffer(base64url) {
     const padding = '='.repeat((4 - (base64url.length % 4)) % 4)
     const base64 = (base64url + padding).replace(/-/g, '+').replace(/_/g, '/')
     const raw = atob(base64)
@@ -68,7 +53,7 @@ export function base64urlToBuffer(base64url) {
 /**
  * ArrayBuffer / TypedArray 转 Base64URL 字符串（无填充）
  */
-export function bufferToBase64url(buffer) {
+function bufferToBase64url(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer)
     let binary = ''
     for (let i = 0; i < bytes.byteLength; i++) {

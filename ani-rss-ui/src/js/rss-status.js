@@ -26,7 +26,7 @@ const scheduleNextPoll = () => {
     pollTimer = setTimeout(fetchRssStatus, interval)
 }
 
-export const fetchRssStatus = async () => {
+const fetchRssStatus = async () => {
     if (inFlight) {
         return rssStatus.value
     }

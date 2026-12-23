@@ -37,7 +37,7 @@ const probePing = async (timeoutMs = 3000) => {
  * 1. 新响应返回了与重启前不同的 instanceId（最精准，避免命中延迟退出的旧进程）；
  * 2. 兼容无 instanceId 的旧版后端：观察到服务断开后再次恢复响应 200。
  */
-export const waitForRestart = async ({
+const waitForRestart = async ({
     previousInstanceId = '',
     text = '正在重启 ANI-RSS，等待服务恢复…',
     initialDelayMs = 2000,

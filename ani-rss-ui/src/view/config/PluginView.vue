@@ -226,7 +226,6 @@
 import {computed, onMounted, ref, watch} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Bell, Box, Download, Link, Monitor, Search, Sort, WarningFilled} from "@element-plus/icons-vue";
-import {authorization} from "@/js/global.js";
 import UploadView from "@/view/custom/UploadView.vue";
 import PluginSourceDialogView from "@/view/config/PluginSourceDialogView.vue";
 import * as http from "@/js/http.js";
@@ -298,7 +297,7 @@ const filteredPlugins = computed(() => {
   })
 
   // 已安装的插件始终优先显示在前面；组内按当前排序方式（默认源顺序或名称自然顺序）排列
-  return [...result].sort((a, b) => {
+  return result.sort((a, b) => {
     const aInstalled = Boolean(a.installed)
     const bInstalled = Boolean(b.installed)
     if (aInstalled !== bInstalled) {
