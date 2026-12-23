@@ -1,5 +1,6 @@
 package ani.rss.util.other;
 
+import ani.rss.commons.BeanUtils;
 import ani.rss.commons.FileUtils;
 import ani.rss.commons.GsonStatic;
 import ani.rss.config.DefaultAniFactory;
@@ -15,8 +16,6 @@ import ani.rss.service.ClearService;
 import ani.rss.service.DownloadService;
 import ani.rss.service.MikanService;
 import ani.rss.util.basic.HttpReq;
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
@@ -67,12 +66,6 @@ public class AniUtil {
         List<Ani> anis = JsonReader.getInstance(configFile)
                 .toList(Ani.class, ANI_LIST);
 
-        // 仅补全旧订阅中缺失的字段，保留用户已经保存的配置值。
-        CopyOptions copyOptions = CopyOptions
-                .create()
-                .setIgnoreNullValue(true)
-                .setOverride(false);
-
         ANI_LIST.clear();
         List<Ani> missingCoverAnis = new ArrayList<>();
         for (Ani ani : anis) {
@@ -103,8 +96,7 @@ public class AniUtil {
                 }
             }
 
-            Ani newAni = AniUtil.createAni();
-            BeanUtil.copyProperties(newAni, ani, copyOptions);
+            BeanUtils.fillDefaults(AniUtil.createAni(), ani);
             ANI_LIST.add(ani);
         }
         log.debug("加载订阅 共{}项", ANI_LIST.size());

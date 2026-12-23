@@ -1,5 +1,6 @@
 package ani.rss.util.other;
 
+import ani.rss.commons.BeanUtils;
 import ani.rss.commons.FileUtils;
 import ani.rss.commons.URLUtils;
 import ani.rss.config.DefaultConfigFactory;
@@ -8,9 +9,7 @@ import ani.rss.entity.NotificationConfig;
 import ani.rss.handle.JsonReader;
 import ani.rss.handle.JsonWriter;
 import ani.rss.util.basic.LogUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.DynaBean;
-import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.func.Func1;
 import cn.hutool.core.lang.func.LambdaUtil;
@@ -90,10 +89,7 @@ public class ConfigUtil {
         Config config = JsonReader.getInstance(configFile)
                 .toObject(Config.class, CONFIG);
 
-        CopyOptions copyOptions = CopyOptions
-                .create()
-                .setIgnoreNullValue(true);
-        BeanUtil.copyProperties(config, CONFIG, copyOptions);
+        BeanUtils.copyIgnoreNull(config, CONFIG);
         format(CONFIG);
         LogUtil.loadLogback();
         log.debug("加载配置文件 {}", configFile);
@@ -138,14 +134,8 @@ public class ConfigUtil {
 
         List<NotificationConfig> notificationConfigList = config.getNotificationConfigList();
 
-        CopyOptions copyOptions = CopyOptions
-                .create()
-                .setIgnoreNullValue(true)
-                // 禁止覆盖模式 仅补全null值
-                .setOverride(false);
-
         for (NotificationConfig notificationConfig : notificationConfigList) {
-            BeanUtil.copyProperties(newNotificationConfig, notificationConfig, copyOptions);
+            BeanUtils.fillDefaults(newNotificationConfig, notificationConfig);
         }
     }
 

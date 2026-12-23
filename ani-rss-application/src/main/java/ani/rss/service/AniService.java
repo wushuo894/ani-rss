@@ -1,5 +1,6 @@
 package ani.rss.service;
 
+import ani.rss.commons.BeanUtils;
 import ani.rss.commons.ExceptionUtils;
 import ani.rss.commons.FileUtils;
 import ani.rss.commons.PinyinUtils;
@@ -11,8 +12,6 @@ import ani.rss.entity.torrent.TorrentsInfo;
 import ani.rss.enums.AniSortTypeEnum;
 import ani.rss.task.RssTask;
 import ani.rss.util.other.*;
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
@@ -120,10 +119,7 @@ public class AniService {
         Ani oldAni = ObjectUtil.clone(target);
         File torrentDir = TorrentUtil.getTorrentDir(target);
 
-        CopyOptions copyOptions = CopyOptions.create()
-                .setIgnoreNullValue(true)
-                .setIgnoreProperties("currentEpisodeNumber", "lastDownloadTime");
-        BeanUtil.copyProperties(ani, target, copyOptions);
+        BeanUtils.copyIgnoreNull(ani, target, Ani::getCurrentEpisodeNumber, Ani::getLastDownloadTime);
 
         HttpServletRequest request = Global.REQUEST.get();
 
@@ -432,13 +428,6 @@ public class AniService {
 
         ImportAniDataDTO.Conflict conflict = dto.getConflict();
 
-        CopyOptions fillDefaultOptions = CopyOptions.create()
-                .setIgnoreNullValue(true)
-                .setOverride(false);
-        CopyOptions replaceOptions = CopyOptions.create()
-                .setIgnoreNullValue(true)
-                .setIgnoreProperties("id", "currentEpisodeNumber", "lastDownloadTime");
-
         for (Ani ani : aniList) {
             String title = ani.getTitle();
             int season = ani.getSeason();
@@ -447,7 +436,7 @@ public class AniService {
                     .findFirst();
 
             if (first.isEmpty()) {
-                BeanUtil.copyProperties(AniUtil.createAni(), ani, fillDefaultOptions);
+                BeanUtils.fillDefaults(AniUtil.createAni(), ani);
                 String image = ani.getImage();
                 String cover = AniUtil.saveCover(image);
                 ani.setCover(cover)
@@ -466,7 +455,7 @@ public class AniService {
             String cover = AniUtil.saveCover(image);
             ani.setCover(cover);
 
-            BeanUtil.copyProperties(ani, first.get(), replaceOptions);
+            BeanUtils.copyIgnoreNull(ani, first.get(), Ani::getId, Ani::getCurrentEpisodeNumber, Ani::getLastDownloadTime);
         }
 
         AniUtil.sync();
