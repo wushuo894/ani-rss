@@ -381,7 +381,7 @@ public class PasskeyService {
             }
             long newSignCount = authData.getSignCount();
             boolean newBackupState = authData.isFlagBS();
-            PasskeyUtil.updateAfterLogin(saved.getCredentialId(), newSignCount, newBackupState);
+            PasskeyUtil.updateAfterLogin(saved.getId(), newSignCount, newBackupState);
         } catch (Exception e) {
             AuthUtil.limitLoginAttempts(true);
             log.warn("Passkey 登录校验失败 ip={} reason={}", AuthUtil.getIp(), e.getMessage());

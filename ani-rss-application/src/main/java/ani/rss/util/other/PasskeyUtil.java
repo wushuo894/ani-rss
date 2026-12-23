@@ -139,10 +139,10 @@ public class PasskeyUtil {
     /**
      * 登录验签通过后更新计数器与最近使用时间并落盘
      */
-    public static synchronized void updateAfterLogin(String credentialId, long newSignCount, Boolean backupState) {
+    public static synchronized void updateAfterLogin(String id, long newSignCount, Boolean backupState) {
         long now = System.currentTimeMillis();
         for (PasskeyCredential item : PASSKEY_LIST) {
-            if (StrUtil.equals(item.getCredentialId(), credentialId)) {
+            if (StrUtil.equals(item.getId(), id)) {
                 item.setSignCount(newSignCount);
                 if (Objects.nonNull(backupState)) {
                     item.setBackupState(backupState);

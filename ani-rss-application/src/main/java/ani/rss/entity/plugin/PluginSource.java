@@ -68,12 +68,12 @@ public class PluginSource implements Serializable {
 
         List<PluginInfo> distinctPlugins = CollUtil.distinct(
                 this.plugins,
-                plugin -> StrUtil.trim(plugin.getFilename()).toLowerCase(Locale.ROOT),
+                plugin -> StrUtil.trimToEmpty(plugin.getFilename()).toLowerCase(Locale.ROOT),
                 false
         );
         this.plugins = CollUtil.distinct(
                 distinctPlugins,
-                plugin -> StrUtil.blankToDefault(StrUtil.trim(plugin.getId()), StrUtil.trim(plugin.getFilename()))
+                plugin -> StrUtil.blankToDefault(StrUtil.trim(plugin.getId()), StrUtil.trimToEmpty(plugin.getFilename()))
                         .toLowerCase(Locale.ROOT),
                 false
         );

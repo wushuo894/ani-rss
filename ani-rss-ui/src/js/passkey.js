@@ -62,6 +62,12 @@ function bufferToBase64url(buffer) {
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
+function createPasskeyError(message) {
+    const err = new Error(message)
+    err.name = 'PasskeyError'
+    return err
+}
+
 /**
  * 发起浏览器 Passkey 注册
  * @param {object} publicKeyOptions 后端返回的 publicKey 配置
@@ -82,7 +88,7 @@ export async function startPasskeyRegistration(publicKeyOptions) {
 
     const credential = await navigator.credentials.create({publicKey})
     if (!credential) {
-        throw new Error('未获取到通行密钥凭据')
+        throw createPasskeyError('未获取到通行密钥凭据')
     }
 
     const response = credential.response
@@ -114,7 +120,7 @@ export async function startPasskeyAuthentication(publicKeyOptions) {
 
     const assertion = await navigator.credentials.get({publicKey})
     if (!assertion) {
-        throw new Error('未获取到通行密钥验证结果')
+        throw createPasskeyError('未获取到通行密钥验证结果')
     }
 
     const response = assertion.response
