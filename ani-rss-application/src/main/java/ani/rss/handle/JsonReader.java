@@ -2,17 +2,24 @@ package ani.rss.handle;
 
 import ani.rss.commons.GsonStatic;
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * JSON 文件读取器（缺失时通过 JsonWriter 原子落盘默认值，空文件安全回退）
+ */
+@Slf4j
 public class JsonReader {
+
+    private final File jsonFile;
+
     private JsonReader(File jsonFile) {
         this.jsonFile = jsonFile;
     }
-
-    private final File jsonFile;
 
     public static JsonReader getInstance(File jsonFile) {
         return new JsonReader(jsonFile);
@@ -27,11 +34,15 @@ public class JsonReader {
     public <T> T toObject(Class<T> tClass, T defaultValue) {
         if (jsonFile.exists()) {
             String json = FileUtil.readUtf8String(jsonFile);
-            return GsonStatic.fromJson(json, tClass);
+            if (StrUtil.isBlank(json)) {
+                log.warn("JSON 文件内容为空，回退默认值: {}", jsonFile);
+                return defaultValue;
+            }
+            T parsed = GsonStatic.fromJson(json, tClass);
+            return Objects.nonNull(parsed) ? parsed : defaultValue;
         }
         if (Objects.nonNull(defaultValue)) {
-            String json = GsonStatic.toJson(defaultValue);
-            FileUtil.writeUtf8String(json, jsonFile);
+            JsonWriter.getInstance(jsonFile).writer(defaultValue);
             return defaultValue;
         }
         return null;
@@ -46,10 +57,17 @@ public class JsonReader {
     public <T> List<T> toList(Class<T> tClass, List<T> defaultValue) {
         if (jsonFile.exists()) {
             String json = FileUtil.readUtf8String(jsonFile);
-            return GsonStatic.fromJsonList(json, tClass);
+            if (StrUtil.isBlank(json)) {
+                log.warn("JSON 列表文件内容为空，回退默认值: {}", jsonFile);
+                return defaultValue;
+            }
+            List<T> parsed = GsonStatic.fromJsonList(json, tClass);
+            return Objects.nonNull(parsed) ? parsed : defaultValue;
         }
-        String json = GsonStatic.toJson(defaultValue);
-        FileUtil.writeUtf8String(json, jsonFile);
-        return defaultValue;
+        if (Objects.nonNull(defaultValue)) {
+            JsonWriter.getInstance(jsonFile).writer(defaultValue);
+            return defaultValue;
+        }
+        return null;
     }
 }
