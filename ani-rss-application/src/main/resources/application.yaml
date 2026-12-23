@@ -21,6 +21,9 @@ spring:
 server:
   port: 7789
   address: 0.0.0.0
+  compression:
+    enabled: true
+    min-response-size: 2KB
   tomcat:
     threads:
       max: 100
