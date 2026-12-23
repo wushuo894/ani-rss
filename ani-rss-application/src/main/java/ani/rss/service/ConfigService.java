@@ -66,10 +66,13 @@ public class ConfigService {
         Integer sleep = config.getRssSleepMinutes();
         String download = config.getDownloadToolType();
 
-        newConfig.setExpirationTime(null)
-                .setOutTradeNo(null).setTryOut(null).setJwtKey(null);
-
-        BeanUtils.copyIgnoreNull(newConfig, config);
+        // 保留服务端维护的字段和由专用接口保存的插件源。
+        BeanUtils.copyIgnoreNull(newConfig, config,
+                Config::getExpirationTime,
+                Config::getOutTradeNo,
+                Config::getTryOut,
+                Config::getJwtKey,
+                Config::getCustomPluginSources);
 
         String loginUsername = config.getLogin().getUsername();
         String loginPassword = config.getLogin().getPassword();
