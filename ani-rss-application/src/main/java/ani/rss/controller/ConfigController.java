@@ -4,7 +4,7 @@ import ani.rss.annotation.Auth;
 import ani.rss.config.CronConfig;
 import ani.rss.entity.Config;
 import ani.rss.entity.Global;
-import ani.rss.entity.PluginInfo;
+import ani.rss.entity.plugin.PluginInfo;
 import ani.rss.entity.ProxyTest;
 import ani.rss.entity.web.ContentType;
 import ani.rss.entity.web.Result;

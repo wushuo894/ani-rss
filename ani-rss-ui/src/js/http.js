@@ -416,6 +416,16 @@ export let ping = () => api.get("api/ping")
 export let themes = (refresh = false) => api.get(`api/themes?refresh=${refresh}`)
 
 /**
+ * 获取插件源配置
+ */
+export let pluginSources = () => api.post('api/plugins/sources')
+
+/**
+ * 保存第三方插件源配置
+ */
+export let savePluginSources = (sources) => api.post('api/plugins/sources/save', sources)
+
+/**
  * 查询当前域名 Passkey 可用状态
  */
 export let passkeyStatus = () => api.post('api/passkey/status', null, {silent: true})

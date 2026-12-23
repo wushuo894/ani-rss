@@ -239,7 +239,8 @@ public class DefaultConfigFactory {
                 .setAllowCors(false)
                 .setUuid(UUID.randomUUID().toString())
                 .setJwtKey(createJwtKey())
-                .setTokenId(UUID.randomUUID().toString());
+                .setTokenId(UUID.randomUUID().toString())
+                .setCustomPluginSources(new ArrayList<>());
     }
 
     /**

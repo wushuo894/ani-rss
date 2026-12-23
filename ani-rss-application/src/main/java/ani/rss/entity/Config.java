@@ -1,5 +1,6 @@
 package ani.rss.entity;
 
+import ani.rss.entity.plugin.CustomPluginSource;
 import ani.rss.enums.AniSortTypeEnum;
 import ani.rss.enums.BgmTokenTypeEnum;
 import ani.rss.enums.OffsetTypeEnum;
@@ -715,4 +716,10 @@ public class Config implements Serializable {
 
     @Schema(description = "tokenId")
     private String tokenId;
+
+    /**
+     * 第三方插件源列表
+     */
+    @Schema(description = "第三方插件源列表")
+    private List<CustomPluginSource> customPluginSources;
 }

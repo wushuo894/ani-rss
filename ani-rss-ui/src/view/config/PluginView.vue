@@ -46,6 +46,12 @@
           </el-button>
         </UploadView>
         <el-button
+            :disabled="updatingAll"
+            icon="Setting"
+            @click="pluginSourceDialogRef?.show()">
+          插件源
+        </el-button>
+        <el-button
             :loading="loading"
             :disabled="updatingAll"
             icon="Refresh"
@@ -179,6 +185,9 @@
             <span v-if="typeLabel(item.type)" class="type-badge" :class="`is-${String(item.type).toLowerCase()}`">
               {{ typeLabel(item.type) }}
             </span>
+            <span v-if="item.thirdParty && item.sourceName" class="source-badge" :title="`来自第三方源: ${item.sourceName}`">
+              {{ item.sourceName }}
+            </span>
             <span v-for="tag in displayTags(item)" :key="tag" class="plugin-tag">{{ tag }}</span>
           </div>
           <div class="plugin-actions">
@@ -206,6 +215,10 @@
         </div>
       </article>
     </div>
+
+    <PluginSourceDialogView
+        ref="pluginSourceDialogRef"
+        @saved="loadPlugins(true)"/>
   </div>
 </template>
 
@@ -215,6 +228,7 @@ import {ElMessage, ElMessageBox} from "element-plus";
 import {Bell, Box, Download, Link, Monitor, Search, Sort, WarningFilled} from "@element-plus/icons-vue";
 import {authorization} from "@/js/global.js";
 import UploadView from "@/view/custom/UploadView.vue";
+import PluginSourceDialogView from "@/view/config/PluginSourceDialogView.vue";
 import * as http from "@/js/http.js";
 import {restartService} from "@/js/restart.js";
 
@@ -235,6 +249,7 @@ watch(sortMode, val => {
   }
 })
 
+const pluginSourceDialogRef = ref(null)
 const currentAniVersion = ref('')
 const sourceTags = ref([])
 const pluginList = ref([])
@@ -277,7 +292,7 @@ const filteredPlugins = computed(() => {
     if (!q) {
       return true
     }
-    return [item.name, item.description, item.author, item.id, item.filename]
+    return [item.name, item.description, item.author, item.id, item.filename, item.sourceName]
         .filter(Boolean)
         .some(text => String(text).toLowerCase().includes(q))
   })
@@ -393,25 +408,43 @@ const doInstall = item => {
 }
 
 const handleInstall = item => {
-  // WebUI 插件互斥提醒：若本地已装其他 WebUI 插件，安装前提示将自动替换旧 WebUI
-  if (String(item.type || '').toLowerCase() === 'webui') {
-    const otherWebUI = pluginList.value.find(
-        p => p.installed && String(p.type || '').toLowerCase() === 'webui' && p.filename !== item.filename
-    )
-    if (otherWebUI) {
-      ElMessageBox.confirm(
-          `当前已安装其他 WebUI 插件「${otherWebUI.name}」，安装「${item.name}」将自动替换旧的 WebUI 插件，重启后生效。是否继续？`,
-          '替换 WebUI 插件',
-          {
-            confirmButtonText: '继续替换',
-            cancelButtonText: '取消',
-            type: 'warning'
-          }
-      ).then(() => doInstall(item)).catch(() => {})
-      return
+  const proceed = () => {
+    // WebUI 插件互斥提醒：若本地已装其他 WebUI 插件，安装前提示将自动替换旧 WebUI
+    if (String(item.type || '').toLowerCase() === 'webui') {
+      const otherWebUI = pluginList.value.find(
+          p => p.installed && String(p.type || '').toLowerCase() === 'webui' && p.filename !== item.filename
+      )
+      if (otherWebUI) {
+        ElMessageBox.confirm(
+            `当前已安装其他 WebUI 插件「${otherWebUI.name}」，安装「${item.name}」将自动替换旧的 WebUI 插件，重启后生效。是否继续？`,
+            '替换 WebUI 插件',
+            {
+              confirmButtonText: '继续替换',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }
+        ).then(() => doInstall(item)).catch(() => {})
+        return
+      }
     }
+    doInstall(item)
   }
-  doInstall(item)
+
+  // 第三方插件首次安装时弹出安全确认
+  if (item.thirdParty && !item.installed) {
+    ElMessageBox.confirm(
+        `「${item.name}」来自第三方插件源「${item.sourceName || '第三方源'}」。插件具有与 ANI-RSS 相同的系统权限，请确认信任该来源后再继续安装。`,
+        '安装第三方插件',
+        {
+          confirmButtonText: '确认安装',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }
+    ).then(proceed).catch(() => {})
+    return
+  }
+
+  proceed()
 }
 
 const handleDelete = item => {
@@ -522,6 +555,10 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.plugin-header-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 
 .plugin-title-row {
@@ -930,5 +967,18 @@ onMounted(() => {
 
 .plugin-empty {
   padding: 24px 0;
+}
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--el-color-warning);
+  background: color-mix(in srgb, var(--el-color-warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--el-color-warning) 30%, transparent);
 }
 </style>

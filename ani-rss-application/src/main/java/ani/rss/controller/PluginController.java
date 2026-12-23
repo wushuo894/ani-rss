@@ -1,8 +1,10 @@
 package ani.rss.controller;
 
 import ani.rss.annotation.Auth;
-import ani.rss.entity.PluginInfo;
-import ani.rss.entity.PluginSource;
+import ani.rss.entity.plugin.CustomPluginSource;
+import ani.rss.entity.plugin.PluginInfo;
+import ani.rss.entity.plugin.PluginSource;
+import ani.rss.entity.plugin.PluginSources;
 import ani.rss.entity.web.Result;
 import ani.rss.service.PluginService;
 import cn.hutool.core.collection.CollUtil;
@@ -67,5 +69,20 @@ public class PluginController extends BaseController {
     public Result<Void> delete(@RequestParam("filename") String filename) {
         pluginService.delete(filename);
         return Result.success("插件已卸载，请重启 ANI-RSS 后生效");
+    }
+
+    @Auth
+    @Operation(summary = "获取插件源配置")
+    @PostMapping("/plugins/sources")
+    public Result<PluginSources> sources() {
+        return Result.success(pluginService.getSources());
+    }
+
+    @Auth
+    @Operation(summary = "保存第三方插件源配置")
+    @PostMapping("/plugins/sources/save")
+    public Result<List<CustomPluginSource>> saveSources(@RequestBody(required = false) List<CustomPluginSource> sources) {
+        List<CustomPluginSource> saved = pluginService.saveSources(sources);
+        return Result.success(saved).setMessage("插件源保存成功");
     }
 }

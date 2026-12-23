@@ -4,19 +4,20 @@ import ani.rss.commons.GsonStatic;
 import ani.rss.commons.MavenUtils;
 import ani.rss.config.AniRssProperties;
 import ani.rss.download.BaseDownload;
-import ani.rss.entity.PluginInfo;
-import ani.rss.entity.PluginSource;
-import ani.rss.entity.UpdateInfo;
+import ani.rss.entity.*;
+import ani.rss.entity.plugin.*;
 import ani.rss.handle.JsonReader;
 import ani.rss.handle.JsonWriter;
 import ani.rss.notification.BaseNotification;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.ConfigUtil;
+import ani.rss.util.other.PluginSourceUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.comparator.VersionComparator;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.lang.ClassScanner;
 import cn.hutool.core.lang.JarClassLoader;
@@ -52,6 +53,7 @@ public class PluginService {
     public static final String TYPE_NOTIFICATION = "notification";
 
     private static final String PLUGIN_MANIFEST = "plugin.json";
+    private static final String CACHE_FILE_NAME = "plugins.json";
     private static final Set<String> VALID_TYPES = Set.of(TYPE_DOWNLOAD, TYPE_WEBUI, TYPE_NOTIFICATION);
 
     /**
@@ -403,17 +405,38 @@ public class PluginService {
     }
 
     /**
+     * 获取插件源配置（内置官方源 + 第三方插件源）
+     */
+    public PluginSources getSources() {
+        return PluginSourceUtil.buildPluginSources(
+                aniRssProperties.getPluginsSource(),
+                ConfigUtil.CONFIG.getCustomPluginSources()
+        );
+    }
+
+    /**
+     * 保存第三方插件源列表并失效本地缓存
+     */
+    public List<CustomPluginSource> saveSources(List<CustomPluginSource> sources) {
+        String officialUrl = aniRssProperties.getPluginsSource();
+        List<CustomPluginSource> normalized = PluginSourceUtil.normalizeSources(sources, officialUrl);
+        ConfigUtil.update(cfg -> cfg.setCustomPluginSources(normalized));
+        FileUtil.del(new File(ConfigUtil.getConfigDir(), CACHE_FILE_NAME));
+        return normalized;
+    }
+
+    /**
      * 安装或更新插件（从 GitHub Release 拉取并校验大小、SHA-256 与 plugin.json）
      */
     public void install(PluginInfo plugin) {
-        Objects.requireNonNull(plugin, "插件信息不能为空");
+        Assert.notNull(plugin, "插件信息不能为空");
         String owner = StrUtil.trim(plugin.getOwner());
         String repo = StrUtil.trim(plugin.getRepo());
         String filename = StrUtil.trim(plugin.getFilename());
         String version = StrUtil.trim(plugin.getVersion());
 
-        Assert.isTrue(StrUtil.isNotBlank(owner) && StrUtil.isNotBlank(repo), "插件缺少 GitHub 仓库信息");
-        Assert.isTrue(StrUtil.isNotBlank(version), "插件缺少版本号信息");
+        Assert.isTrue(StrUtil.isAllNotBlank(owner, repo), "插件缺少 GitHub 仓库信息");
+        Assert.notBlank(version, "插件缺少版本号信息");
         validateFilename(filename);
 
         String currentAniVersion = MavenUtils.getVersion();
@@ -448,11 +471,7 @@ public class PluginService {
             LoadedPluginJar inspected = inspectJar(tempFile);
             Assert.notNull(inspected, "无效的插件文件：{} 缺失或字段不合法", PLUGIN_MANIFEST);
 
-            File pluginsDir = getPluginsDir();
-            FileUtil.mkdir(pluginsDir);
-            File targetFile = new File(pluginsDir, filename);
-            FileUtil.move(tempFile, targetFile, true);
-            replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, inspected.info(), inspected.hasWebUI()));
+            savePluginJar(tempFile, filename, inspected);
             log.info("插件 {} 安装/更新完成，重启后生效", filename);
         } finally {
             FileUtil.del(tempFile);
@@ -472,9 +491,7 @@ public class PluginService {
                 .filter(p -> BooleanUtil.isTrue(p.getInstalled())
                         && BooleanUtil.isTrue(p.getHasUpdate())
                         && BooleanUtil.isTrue(p.getCompatible())
-                        && StrUtil.isNotBlank(p.getOwner())
-                        && StrUtil.isNotBlank(p.getRepo())
-                        && StrUtil.isNotBlank(p.getFilename()))
+                        && StrUtil.isAllNotBlank(p.getOwner(), p.getRepo(), p.getFilename()))
                 .toList();
 
         List<String> updated = new ArrayList<>();
@@ -501,7 +518,7 @@ public class PluginService {
      * 上传本地插件 JAR 到 plugins 目录（必须为合法 JAR 且包含有效的 plugin.json）
      */
     public void upload(MultipartFile file) {
-        Objects.requireNonNull(file, "请选择插件文件");
+        Assert.notNull(file, "请选择插件文件");
         String originalFilename = StrUtil.trim(file.getOriginalFilename());
         validateFilename(originalFilename);
 
@@ -523,15 +540,22 @@ public class PluginService {
             Assert.isTrue(isCompatible(currentVersion, info.getMinVersion()),
                     "当前 ani-rss 版本（{}）低于插件最低要求（{}）", currentVersion, info.getMinVersion());
 
-            File pluginsDir = getPluginsDir();
-            FileUtil.mkdir(pluginsDir);
-            File targetFile = new File(pluginsDir, originalFilename);
-            FileUtil.move(tempFile, targetFile, true);
-            replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, info, inspected.hasWebUI()));
+            savePluginJar(tempFile, originalFilename, inspected);
             log.info("插件 {} 上传完成，重启后生效", originalFilename);
         } finally {
             FileUtil.del(tempFile);
         }
+    }
+
+    /**
+     * 将校验通过的临时插件 JAR 落盘到 plugins 目录，并处理 WebUI 插件互斥替换
+     */
+    private void savePluginJar(File tempFile, String filename, LoadedPluginJar inspected) {
+        File pluginsDir = getPluginsDir();
+        FileUtil.mkdir(pluginsDir);
+        File targetFile = new File(pluginsDir, filename);
+        FileUtil.move(tempFile, targetFile, true);
+        replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, inspected.info(), inspected.hasWebUI()));
     }
 
     /**
@@ -570,7 +594,7 @@ public class PluginService {
      */
     private PluginSource fetchRemoteSource(boolean refresh) {
         File configDir = ConfigUtil.getConfigDir();
-        File cacheFile = new File(configDir, "plugins.json");
+        File cacheFile = new File(configDir, CACHE_FILE_NAME);
 
         if (cacheFile.exists()) {
             if (cacheFile.lastModified() < DateUtil.offsetDay(new Date(), -1).getTime()) {
@@ -581,19 +605,42 @@ public class PluginService {
         }
 
         if (refresh) {
-            String pluginsSource = aniRssProperties.getPluginsSource();
-            log.info("plugins-source: {}", pluginsSource);
-            PluginSource source = HttpReq.get(pluginsSource)
-                    .thenFunction(res -> {
-                        HttpReq.assertStatus(res);
-                        return GsonStatic.fromJson(res.body(), PluginSource.class);
-                    });
-            Assert.notNull(source, "插件源数据为空");
-            JsonWriter.getInstance(cacheFile).writer(source);
-            return source;
+            PluginSource merged = fetchAndMergeSources();
+            JsonWriter.getInstance(cacheFile).writer(merged);
+            return merged;
         }
 
         return JsonReader.getInstance(cacheFile).toObject(PluginSource.class);
+    }
+
+    /**
+     * 并发拉取官方源与已启用的第三方插件源并按优先级去重聚合
+     */
+    private PluginSource fetchAndMergeSources() {
+        List<PluginSource> sources = PluginSourceUtil.fetchSources(
+                aniRssProperties.getPluginsSource(),
+                ConfigUtil.CONFIG.getCustomPluginSources()
+        );
+        PluginSource merged = new PluginSource().merge(sources);
+        List<PluginInfo> validPlugins = merged.getPlugins().stream()
+                .filter(this::isValidRemotePlugin)
+                .map(plugin -> plugin.setFilename(StrUtil.trim(plugin.getFilename())))
+                .toList();
+        return merged.setPlugins(validPlugins).distinct();
+    }
+
+    private boolean isValidRemotePlugin(PluginInfo plugin) {
+        String filename = StrUtil.trim(plugin.getFilename());
+        if (!isValidFilename(filename)) {
+            log.warn("忽略来源 [{}] 中的非法插件文件名: {}", plugin.getSourceName(), filename);
+            return false;
+        }
+        // 仅支持 GitHub Release 下载，过滤缺少仓库/版本信息的条目
+        if (StrUtil.hasBlank(plugin.getOwner(), plugin.getRepo(), plugin.getVersion())) {
+            log.warn("忽略来源 [{}] 中缺少 GitHub Release 信息的插件: {}", plugin.getSourceName(), filename);
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -618,12 +665,14 @@ public class PluginService {
         return VersionComparator.INSTANCE.compare(currentVersion, minVersion) >= 0;
     }
 
-    private void validateFilename(@Nullable String filename) {
-        boolean valid = StrUtil.isNotBlank(filename)
-                && !filename.contains("/")
-                && !filename.contains("\\")
+    private boolean isValidFilename(@Nullable String filename) {
+        return StrUtil.isNotBlank(filename)
+                && !FileNameUtil.containsInvalid(filename)
                 && !filename.contains("..")
-                && filename.toLowerCase().endsWith(".jar");
-        Assert.isTrue(valid, "非法的插件文件名: {}", filename);
+                && filename.toLowerCase(Locale.ROOT).endsWith(".jar");
+    }
+
+    private void validateFilename(@Nullable String filename) {
+        Assert.isTrue(isValidFilename(filename), "非法的插件文件名: {}", filename);
     }
 }

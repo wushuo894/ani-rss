@@ -1,4 +1,4 @@
-package ani.rss.entity;
+package ani.rss.entity.plugin;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
@@ -98,4 +98,14 @@ public class PluginInfo implements Serializable {
      * 运行期状态：当前 ani-rss 版本是否满足 minVersion
      */
     private Boolean compatible;
+
+    /**
+     * 来源名称（官方源或第三方源名称）
+     */
+    private String sourceName;
+
+    /**
+     * 是否来自第三方插件源
+     */
+    private Boolean thirdParty;
 }
