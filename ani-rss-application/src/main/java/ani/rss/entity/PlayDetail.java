@@ -31,6 +31,12 @@ public class PlayDetail implements Serializable {
     @Schema(description = "首播年份")
     private Integer year;
 
+    @Schema(description = "首播日期（yyyy-MM-dd，优先取本地刮削 NFO）")
+    private String premiered;
+
+    @Schema(description = "单集/影片时长（分钟，取自本地刮削主 NFO）")
+    private Integer runtime;
+
     @Schema(description = "当前季数")
     private Integer season;
 

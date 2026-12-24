@@ -69,6 +69,10 @@ public class PlayService {
         String plot = StrUtil.blankToDefault(textOf(showRoot, "plot"), textOf(seasonRoot, "plot"));
         Double rating = parseDouble(textOf(showRoot, "rating"), ani.getScore());
         Integer year = parseInteger(textOf(showRoot, "year"), DateUtil.year(ani.getReleaseDate()));
+        String defaultPremiered = Objects.nonNull(ani.getReleaseDate()) ? DateUtil.formatDate(ani.getReleaseDate()) : "";
+        String nfoPremiered = StrUtil.blankToDefault(textOf(showRoot, "premiered"), textOf(showRoot, "releasedate"));
+        String premiered = StrUtil.blankToDefault(nfoPremiered, defaultPremiered);
+        Integer runtime = parseInteger(textOf(showRoot, "runtime"), null);
         List<String> genres = textsOf(showRoot, "genre");
 
         int season = ani.getSeason();
@@ -94,6 +98,8 @@ public class PlayService {
                 .setPlot(plot)
                 .setRating(rating)
                 .setYear(year)
+                .setPremiered(premiered)
+                .setRuntime(runtime)
                 .setSeason(season)
                 .setSeasonTitle(seasonTitle)
                 .setGenres(genres)
@@ -293,7 +299,10 @@ public class PlayService {
             return fallback;
         }
         double value = Double.parseDouble(raw);
-        return value > 0 ? value : fallback;
+        if (value > 0) {
+            return value;
+        }
+        return fallback;
     }
 
     private Integer parseInteger(String raw, Integer fallback) {
@@ -301,6 +310,9 @@ public class PlayService {
             return fallback;
         }
         int value = Integer.parseInt(raw);
-        return value > 0 ? value : fallback;
+        if (value > 0) {
+            return value;
+        }
+        return fallback;
     }
 }

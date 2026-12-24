@@ -44,6 +44,7 @@ class PlayServiceTest {
                     <plot>打倒魔王的勇者一行人凯旋归来，身为精灵的魔法使芙莉莲踏上了重新认识人类的旅程。</plot>
                     <rating>9.1</rating>
                     <year>2023</year>
+                    <runtime>0</runtime>
                     <genre>动画</genre>
                     <genre>奇幻</genre>
                     <genre>冒险</genre>
@@ -96,6 +97,7 @@ class PlayServiceTest {
         assertEquals("打倒魔王的勇者一行人凯旋归来，身为精灵的魔法使芙莉莲踏上了重新认识人类的旅程。", detail.getPlot());
         assertEquals(9.1, detail.getRating());
         assertEquals(2023, detail.getYear());
+        assertNull(detail.getRuntime());
         assertEquals(List.of("动画", "奇幻", "冒险"), detail.getGenres());
         assertTrue(detail.getPoster().endsWith("poster.jpg"));
         assertTrue(detail.getBackdrop().endsWith("fanart.jpg"));

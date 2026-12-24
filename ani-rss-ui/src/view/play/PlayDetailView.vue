@@ -2,6 +2,45 @@
   <div ref="pageRef" class="theater-page">
     <EditAniView ref="editAniRef" @load="loadDetail"/>
 
+    <!-- 剧集完整简介弹窗 -->
+    <el-dialog
+        v-model="plotDialogVisible"
+        append-to-body
+        align-center
+        width="min(580px, calc(100vw - 32px))"
+        class="plot-detail-dialog"
+        title="剧情简介">
+      <div class="plot-dialog-body">
+        <div class="plot-dialog-header">
+          <img
+              v-if="posterUrl"
+              :src="posterUrl"
+              :alt="detail.title"
+              class="plot-dialog-poster"/>
+          <div class="plot-dialog-meta">
+            <div class="plot-dialog-title">{{ detail.title }}</div>
+            <div class="plot-dialog-tags">
+              <span class="hero-outline-badge">{{ detail.seasonTitle || `第 ${detail.season || 1} 季` }}</span>
+              <span v-if="genreText" class="plot-dialog-genre">{{ genreText }}</span>
+            </div>
+            <div class="plot-dialog-sub">
+              <span v-if="detail.rating > 0" class="meta-rating">
+                <el-icon><StarFilled/></el-icon>
+                <span>{{ Number(detail.rating).toFixed(1) }}</span>
+              </span>
+              <span v-if="heroMetaText">{{ heroMetaText }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot-dialog-scroll">
+          <p v-for="(para, idx) in plotParagraphs" :key="idx" class="plot-dialog-para">
+            {{ para }}
+          </p>
+        </div>
+      </div>
+    </el-dialog>
+
     <!-- 全屏 Backdrop 背景层（置于 body 层并位于 app-shell 之下，让左侧透明边栏与主区无缝共享同一张剧照） -->
     <Teleport to="body">
       <div v-if="backdropUrl" class="theater-global-bg" aria-hidden="true">
@@ -13,44 +52,46 @@
     </Teleport>
 
     <div class="theater-content">
-      <!-- 顶部返回与透明标题 Logo -->
+      <!-- 顶部返回按钮（展开播放器时在旁展示小 Logo） -->
       <header class="theater-topbar">
         <button type="button" class="circle-icon-btn" title="返回" @click="goBack">
           <el-icon><ArrowLeft/></el-icon>
         </button>
         <img
-            v-if="logoUrl"
+            v-if="activePlayItem && logoUrl"
             :src="logoUrl"
             :alt="detail.title"
             class="theater-clearlogo"/>
       </header>
 
-      <!-- 骨架屏加载态（与真实剧场页 1:1 布局对齐，避免加载完成瞬间跳动） -->
+      <!-- 骨架屏加载态（与沉浸式底栏 Hero + 剧集墙 1:1 对齐） -->
       <div v-if="loading" class="theater-skeleton" aria-busy="true">
-        <section class="hero-section">
-          <el-skeleton animated class="hero-poster-wrap">
+        <section class="hero-cinematic">
+          <el-skeleton animated class="hero-left-col">
             <template #template>
-              <el-skeleton-item variant="rect" class="sk-poster"/>
+              <el-skeleton-item variant="rect" class="sk-logo"/>
+              <div class="sk-tool-grid">
+                <el-skeleton-item variant="rect" class="sk-tool-btn"/>
+                <el-skeleton-item variant="rect" class="sk-tool-btn"/>
+                <el-skeleton-item variant="rect" class="sk-tool-btn"/>
+              </div>
+              <el-skeleton-item variant="rect" class="sk-play-wide"/>
             </template>
           </el-skeleton>
 
-          <el-skeleton animated class="hero-info">
+          <el-skeleton animated class="hero-right-col">
             <template #template>
-              <el-skeleton-item variant="rect" class="sk-title"/>
               <div class="sk-meta-row">
-                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 48px;"/>
-                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 44px;"/>
-                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 56px;"/>
-                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 96px;"/>
-              </div>
-              <div class="sk-actions-row">
-                <el-skeleton-item variant="rect" class="sk-play-btn"/>
-                <el-skeleton-item variant="circle" class="sk-circle-btn"/>
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 58px;"/>
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 140px;"/>
               </div>
               <div class="sk-plot-lines">
-                <el-skeleton-item variant="text" style="width: 94%; height: 14px;"/>
-                <el-skeleton-item variant="text" style="width: 88%; height: 14px;"/>
-                <el-skeleton-item variant="text" style="width: 66%; height: 14px;"/>
+                <el-skeleton-item variant="text" style="width: 96%; height: 14px;"/>
+                <el-skeleton-item variant="text" style="width: 82%; height: 14px;"/>
+              </div>
+              <div class="sk-meta-row">
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 52px;"/>
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 48px;"/>
               </div>
             </template>
           </el-skeleton>
@@ -147,71 +188,75 @@
           </div>
         </section>
 
-        <!-- Hero 头部信息（未展开播放器时展示） -->
-        <section v-else class="hero-section">
-          <div class="hero-poster-wrap">
-            <img
-                v-if="posterUrl"
-                :src="posterUrl"
-                :alt="detail.title"
-                class="hero-poster"/>
-            <div v-else class="hero-poster is-empty">
-              <el-icon><VideoPlay/></el-icon>
+        <!-- 沉浸式剧场底部双栏 Hero（大剧照在上，左下 Logo+操作按钮，右下元信息+简介） -->
+        <section v-else class="hero-cinematic">
+          <div class="hero-left-col">
+            <div class="hero-brand-wrap">
+              <img
+                  v-if="logoUrl"
+                  :src="logoUrl"
+                  :alt="detail.title"
+                  class="hero-clearlogo"/>
+              <h1 v-else class="hero-title">{{ detail.title }}</h1>
             </div>
+
+            <div class="hero-tool-row">
+              <button
+                  type="button"
+                  class="hero-tool-btn"
+                  title="编辑订阅"
+                  @click="handleMoreCommand('edit')">
+                <el-icon><Edit/></el-icon>
+              </button>
+              <button
+                  type="button"
+                  class="hero-tool-btn"
+                  title="立即刮削元数据"
+                  @click="handleMoreCommand('scrape')">
+                <el-icon><MagicStick/></el-icon>
+              </button>
+              <button
+                  type="button"
+                  class="hero-tool-btn"
+                  title="刷新视频列表"
+                  @click="handleMoreCommand('refresh')">
+                <el-icon><Refresh/></el-icon>
+              </button>
+            </div>
+
+            <button
+                type="button"
+                class="hero-play-wide-btn"
+                :disabled="!items.length"
+                @click="playPrimary">
+              <el-icon><CaretRight/></el-icon>
+              <span>{{ playButtonLabel }}</span>
+            </button>
           </div>
 
-          <div class="hero-info">
-            <div class="hero-title-row">
-              <h1 class="hero-title">{{ detail.title }}</h1>
+          <div class="hero-right-col">
+            <div class="hero-tag-line">
+              <span class="hero-outline-badge">{{ detail.seasonTitle || `第 ${detail.season || 1} 季` }}</span>
+              <span v-if="genreText" class="hero-genre-text">{{ genreText }}</span>
+              <span v-else-if="detail.ani.subgroup" class="hero-genre-text">{{ detail.ani.subgroup }}</span>
             </div>
 
-            <div class="hero-meta-row">
+            <div v-if="detail.plot || detail.title" class="hero-plot-wrap">
+              <p
+                  class="hero-plot"
+                  :class="{ 'is-clickable': Boolean(detail.plot) }"
+                  :title="detail.plot ? '点击查看完整简介' : undefined"
+                  @click="detail.plot && (plotDialogVisible = true)">
+                <span v-if="detail.title" class="hero-plot-prefix">「{{ detail.title }}」</span>{{ detail.plot }}
+              </p>
+            </div>
+
+            <div class="hero-score-line">
               <span v-if="detail.rating > 0" class="meta-rating">
                 <el-icon><StarFilled/></el-icon>
                 <span>{{ Number(detail.rating).toFixed(1) }}</span>
               </span>
-              <span v-if="detail.year" class="meta-item">{{ detail.year }}</span>
-              <span class="meta-item">{{ detail.seasonTitle || `第 ${detail.season || 1} 季` }}</span>
-              <span v-if="genreText" class="meta-item">{{ genreText }}</span>
-              <span v-else-if="detail.ani.subgroup" class="meta-item">{{ detail.ani.subgroup }}</span>
-            </div>
-
-            <div class="hero-actions">
-              <el-button
-                  type="primary"
-                  round
-                  size="large"
-                  :disabled="!items.length"
-                  @click="playPrimary">
-                <el-icon class="el-icon--left"><CaretRight/></el-icon>
-                <span>{{ playButtonLabel }}</span>
-              </el-button>
-
-              <el-dropdown trigger="click" @command="handleMoreCommand">
-                <button type="button" class="circle-icon-btn" title="更多操作">
-                  <el-icon><MoreFilled/></el-icon>
-                </button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="edit" icon="Edit">编辑订阅</el-dropdown-item>
-                    <el-dropdown-item command="scrape" icon="MagicStick">立即刮削元数据</el-dropdown-item>
-                    <el-dropdown-item command="refresh" icon="Refresh">刷新视频列表</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </div>
-
-            <div v-if="detail.plot" class="hero-plot-wrap">
-              <p class="hero-plot" :class="{ 'is-expanded': plotExpanded }">
-                {{ detail.plot }}
-              </p>
-              <button
-                  v-if="detail.plot.length > 110"
-                  type="button"
-                  class="plot-toggle-btn"
-                  @click="plotExpanded = !plotExpanded">
-                {{ plotExpanded ? '收起' : '更多' }}
-              </button>
+              <span v-if="heroMetaText" class="meta-chip">{{ heroMetaText }}</span>
             </div>
           </div>
         </section>
@@ -263,11 +308,14 @@
                 v-for="(item, idx) in items"
                 :key="item.filename || idx"
                 class="ep-card"
-                :class="{ 'is-playing': activePlayItem?.filename === item.filename }"
+                :class="{
+                  'is-playing': activePlayItem?.filename === item.filename,
+                  'is-selected': !activePlayItem && primaryTargetItem?.filename === item.filename
+                }"
                 role="button"
                 tabindex="0"
-                @click="playEpisode(item)"
-                @keydown.enter="playEpisode(item)">
+                @click="selectEpisode(item)"
+                @keydown.enter="selectEpisode(item)">
               <div class="ep-thumb-box">
                 <img
                     v-if="item.thumbUrl"
@@ -283,11 +331,6 @@
                   播放中
                 </span>
                 <span class="ep-size-pill">{{ item.formatSize }}</span>
-                <div class="ep-play-overlay" aria-hidden="true">
-                  <span class="ep-play-circle">
-                    <el-icon><CaretRight/></el-icon>
-                  </span>
-                </div>
               </div>
 
               <div class="ep-body">
@@ -310,6 +353,70 @@
             <div class="episodes-empty-desc">当前下载目录下未扫描到可播放的视频文件，请检查下载状态或目录映射</div>
           </div>
         </section>
+
+        <!-- 选中集媒体信息区（无框通透排版，与剧场页整体风格统一） -->
+        <section v-if="mediaInfoItem" class="media-info-section">
+          <div class="media-info-head">
+            <div class="media-info-head-left">
+              <h2 class="episodes-title">媒体信息</h2>
+              <span class="episodes-count">
+                {{ formatEpisodeBadge(mediaInfoItem) }}
+                <template v-if="mediaInfoItem.episodeTitle"> · {{ mediaInfoItem.episodeTitle }}</template>
+              </span>
+            </div>
+            <div class="media-info-actions">
+              <button
+                  type="button"
+                  class="stage-btn"
+                  @click="copyMediaText(mediaInfoItem.filename, '已复制文件路径')">
+                <el-icon><CopyDocument/></el-icon>
+                <span>复制路径</span>
+              </button>
+              <button
+                  type="button"
+                  class="stage-btn"
+                  @click="copyMediaText(toApiFile(mediaInfoItem.filename), '已复制播放链接')">
+                <el-icon><Link/></el-icon>
+                <span>复制链接</span>
+              </button>
+            </div>
+          </div>
+
+          <p v-if="mediaInfoItem.overview" class="media-info-overview">
+            {{ mediaInfoItem.overview }}
+          </p>
+
+          <dl class="media-info-grid">
+            <div class="media-info-item">
+              <dt>封装格式</dt>
+              <dd class="is-mono">{{ (mediaInfoItem.extName || '-').toUpperCase() }}</dd>
+            </div>
+            <div class="media-info-item">
+              <dt>文件大小</dt>
+              <dd class="is-mono">{{ mediaInfoItem.formatSize || '-' }}</dd>
+            </div>
+            <div v-if="mediaInfoItem.runtime" class="media-info-item">
+              <dt>时长</dt>
+              <dd>{{ mediaInfoItem.runtime }} 分钟</dd>
+            </div>
+            <div v-if="mediaInfoItem.aired" class="media-info-item">
+              <dt>播出日期</dt>
+              <dd>{{ formatAiredDate(mediaInfoItem.aired) }}</dd>
+            </div>
+            <div v-if="mediaInfoItem.lastModify" class="media-info-item">
+              <dt>修改时间</dt>
+              <dd class="is-mono">{{ formatTime(mediaInfoItem.lastModify) }}</dd>
+            </div>
+            <div class="media-info-item is-wide">
+              <dt>文件名</dt>
+              <dd class="is-mono is-wrap">{{ mediaInfoItem.name }}</dd>
+            </div>
+            <div class="media-info-item is-full">
+              <dt>完整路径</dt>
+              <dd class="is-mono is-wrap">{{ mediaInfoItem.filename }}</dd>
+            </div>
+          </dl>
+        </section>
       </template>
 
       <div v-else class="episodes-empty">
@@ -323,7 +430,7 @@
 <script setup>
 import {computed, defineAsyncComponent, ref, watch} from "vue";
 import {useRoute, useRouter} from "vue-router";
-import {useLocalStorage} from "@vueuse/core";
+import {useClipboard, useLocalStorage} from "@vueuse/core";
 import dayjs from "dayjs";
 import {ElMessage} from "element-plus";
 import {
@@ -331,15 +438,19 @@ import {
   ArrowRight,
   CaretRight,
   Close,
+  CopyDocument,
+  Edit,
   Film,
   Grid,
-  MoreFilled,
+  Link,
+  MagicStick,
+  Refresh,
   StarFilled,
   VideoPlay
 } from "@element-plus/icons-vue";
 import EditAniView from "@/view/home/EditAniView.vue";
 import {toApiFile} from "@/js/global.js";
-import {fromNow} from "@/js/format.js";
+import {fromNow, formatTime} from "@/js/format.js";
 import * as http from "@/js/http.js";
 
 defineOptions({
@@ -354,13 +465,14 @@ const editAniRef = ref()
 const railRef = ref()
 
 const loading = ref(true)
-const plotExpanded = ref(false)
+const plotDialogVisible = ref(false)
 const detail = ref({})
 const episodeLayout = useLocalStorage('ani-rss-play-episode-layout', 'rail')
 
 const MoviPlayerView = defineAsyncComponent(() => import("./MoviPlayerView.vue"))
 
 const activePlayItem = ref(null)
+const selectedFilename = ref('')
 const lastPlayedMap = useLocalStorage('ani-rss-last-played', {})
 
 let loadSeq = 0
@@ -376,7 +488,30 @@ const items = computed(() => {
 const posterUrl = computed(() => detail.value.poster ? toApiFile(detail.value.poster) : '')
 const backdropUrl = computed(() => detail.value.backdrop ? toApiFile(detail.value.backdrop) : '')
 const logoUrl = computed(() => detail.value.logo ? toApiFile(detail.value.logo) : '')
-const genreText = computed(() => (detail.value.genres || []).join(' / '))
+const genreText = computed(() => (detail.value.genres || []).join(' · '))
+const plotParagraphs = computed(() =>
+    String(detail.value.plot || '')
+        .split(/\r?\n+/)
+        .map(line => line.trim())
+        .filter(Boolean)
+)
+const premieredText = computed(() => {
+  const raw = detail.value.premiered || detail.value.ani?.releaseDate
+  if (raw) {
+    return formatAiredDate(raw)
+  }
+  return detail.value.year ? `${detail.value.year}年` : ''
+})
+
+const heroMetaText = computed(() => {
+  const parts = []
+  if (premieredText.value) parts.push(premieredText.value)
+  if (detail.value.runtime > 0) parts.push(`${detail.value.runtime}分钟`)
+  const episodeCount = Math.max(detail.value.ani?.totalEpisodeNumber || 0, items.value.length)
+  if (episodeCount > 0) parts.push(`${episodeCount}集`)
+  if (detail.value.ani?.subgroup && genreText.value) parts.push(detail.value.ani.subgroup)
+  return parts.join(' · ')
+})
 
 const lastPlayedItem = computed(() => {
   const aniId = detail.value.ani?.id
@@ -385,12 +520,31 @@ const lastPlayedItem = computed(() => {
   return items.value.find(it => it.filename === savedFilename) || null
 })
 
-const playButtonLabel = computed(() => {
-  if (!items.value.length) return '暂无可播放'
-  if (lastPlayedItem.value) {
-    return `继续播放 · ${formatEpisodeBadge(lastPlayedItem.value)}`
+const primaryTargetItem = computed(() => {
+  if (selectedFilename.value) {
+    const matched = items.value.find(it => it.filename === selectedFilename.value)
+    if (matched) return matched
   }
-  return '播放'
+  return lastPlayedItem.value || items.value[0] || null
+})
+
+const {copy: copyToClipboard} = useClipboard({legacy: true})
+
+const mediaInfoItem = computed(() => activePlayItem.value || primaryTargetItem.value)
+
+const copyMediaText = async (value, tip) => {
+  if (!value) return
+  await copyToClipboard(value)
+  ElMessage.success(tip)
+}
+
+const playButtonLabel = computed(() => {
+  const target = primaryTargetItem.value
+  if (!target) return '暂无可播放'
+  if (lastPlayedItem.value?.filename === target.filename) {
+    return `继续播放 · ${formatEpisodeBadge(target)}`
+  }
+  return `播放 · ${formatEpisodeBadge(target)}`
 })
 
 const formatEpisodeBadge = item => `第 ${item.episode} 集`
@@ -441,8 +595,9 @@ const loadDetail = () => {
     return
   }
   loading.value = true
-  plotExpanded.value = false
+  plotDialogVisible.value = false
   activePlayItem.value = null
+  selectedFilename.value = ''
   http.playDetail({id})
       .then(res => {
         if (seq !== loadSeq) return
@@ -458,9 +613,19 @@ const loadDetail = () => {
       })
 }
 
+const selectEpisode = item => {
+  if (!item?.filename) return
+  selectedFilename.value = item.filename
+  // 已展开播放器时点击剧集直接切集；未展开时仅选中并同步主播放按钮与 Hero 信息
+  if (activePlayItem.value) {
+    playEpisode(item)
+  }
+}
+
 const playEpisode = item => {
   const aniId = detail.value.ani?.id
   if (aniId && item?.filename) {
+    selectedFilename.value = item.filename
     lastPlayedMap.value[aniId] = item.filename
   }
   activePlayItem.value = {
@@ -480,7 +645,7 @@ const closePlayer = () => {
 }
 
 const playPrimary = () => {
-  const target = lastPlayedItem.value || items.value[0]
+  const target = primaryTargetItem.value
   if (target) {
     playEpisode(target)
   }
@@ -539,10 +704,10 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: center 20%;
-  opacity: 0.4;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 64%, transparent 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 64%, transparent 100%);
+  background-position: center 18%;
+  opacity: 0.72;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 56%, transparent 98%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 56%, transparent 98%);
 }
 
 .theater-global-vignette {
@@ -551,15 +716,16 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   background:
       linear-gradient(
           90deg,
-          color-mix(in srgb, var(--body-background-color) 48%, transparent) 0%,
-          color-mix(in srgb, var(--body-background-color) 16%, transparent) 55%,
-          color-mix(in srgb, var(--body-background-color) 32%, transparent) 100%
+          color-mix(in srgb, var(--body-background-color) 42%, transparent) 0%,
+          color-mix(in srgb, var(--body-background-color) 10%, transparent) 48%,
+          color-mix(in srgb, var(--body-background-color) 26%, transparent) 100%
       ),
       linear-gradient(
           180deg,
-          color-mix(in srgb, var(--body-background-color) 18%, transparent) 0%,
-          transparent 32%,
-          color-mix(in srgb, var(--body-background-color) 88%, transparent) 92%
+          color-mix(in srgb, var(--body-background-color) 14%, transparent) 0%,
+          transparent 34%,
+          color-mix(in srgb, var(--body-background-color) 76%, transparent) 66%,
+          var(--body-background-color) 92%
       );
 }
 </style>
@@ -712,67 +878,256 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   min-height: 280px;
 }
 
-/* Hero 头部区 */
-.hero-section {
+/* 沉浸式底部双栏 Hero */
+.hero-cinematic {
+  min-height: clamp(320px, 46vh, 460px);
+  padding-top: clamp(96px, 20vh, 210px);
   display: flex;
-  align-items: flex-start;
-  gap: 28px;
+  align-items: flex-end;
+  gap: 32px;
 }
 
-.hero-poster-wrap {
-  width: 210px;
+.hero-left-col {
+  width: 288px;
   flex-shrink: 0;
-}
-
-.hero-poster {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border-radius: var(--app-card-radius);
-  box-shadow: var(--app-shadow);
-  border: 1px solid var(--app-border);
-  display: block;
-}
-
-.hero-poster.is-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--app-surface);
-  color: var(--el-text-color-placeholder);
-  font-size: 40px;
-}
-
-.hero-info {
-  flex: 1;
-  min-width: 0;
-  padding-top: 6px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.hero-title-row {
+.hero-brand-wrap {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 52px;
+  padding-bottom: 4px;
+}
+
+.hero-clearlogo {
+  max-height: 112px;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.45));
 }
 
 .hero-title {
   margin: 0;
-  font-size: clamp(22px, 2.8vw, 32px);
-  font-weight: 700;
-  line-height: 1.24;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 750;
+  line-height: 1.22;
+  text-align: center;
+  color: var(--el-text-color-primary);
+  text-shadow: 0 2px 16px color-mix(in srgb, var(--body-background-color) 75%, transparent);
+}
+
+.hero-tool-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.hero-tool-btn {
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--el-text-color-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--el-bg-color) 86%, transparent);
+  color: var(--el-text-color-primary);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.hero-tool-btn:hover {
+  transform: translateY(-1px);
+  background: var(--el-bg-color);
+  border-color: var(--el-color-primary);
+  color: var(--el-color-primary);
+}
+
+.hero-play-wide-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: var(--el-text-color-primary);
+  color: var(--el-bg-color);
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hero-play-wide-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.92;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+}
+
+.hero-play-wide-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hero-right-col {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-tag-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hero-outline-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--el-text-color-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--body-background-color) 32%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--el-text-color-primary);
 }
 
-.hero-meta-row {
+.hero-genre-text {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--el-text-color-primary);
+  opacity: 0.92;
+}
+
+.hero-plot-wrap {
+  max-width: 860px;
+}
+
+.hero-plot {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--el-text-color-regular);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.16s ease;
+}
+
+.hero-plot.is-clickable {
+  cursor: pointer;
+}
+
+.hero-plot.is-clickable:hover {
+  color: var(--el-text-color-primary);
+}
+
+.hero-plot-prefix {
+  color: var(--el-text-color-primary);
+  font-weight: 550;
+}
+
+.plot-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plot-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.plot-dialog-poster {
+  width: 64px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  flex-shrink: 0;
+}
+
+.plot-dialog-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plot-dialog-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+  line-height: 1.35;
+}
+
+.plot-dialog-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plot-dialog-genre {
+  font-size: 12.5px;
+  color: var(--el-text-color-secondary);
+}
+
+.plot-dialog-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--el-text-color-secondary);
+}
+
+.plot-dialog-scroll {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-lighter);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plot-dialog-para {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: var(--el-text-color-regular);
+}
+
+.hero-score-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 13.5px;
+  padding-top: 2px;
+  font-size: 13px;
   color: var(--el-text-color-regular);
 }
 
@@ -780,50 +1135,12 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 600;
-  color: #e6a23c;
+  font-weight: 650;
+  color: #f59e0b;
 }
 
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-top: 2px;
-}
-
-.hero-plot-wrap {
-  max-width: 780px;
-}
-
-.hero-plot {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: var(--el-text-color-regular);
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.hero-plot.is-expanded {
-  display: block;
-  -webkit-line-clamp: unset;
-}
-
-.plot-toggle-btn {
-  margin-top: 6px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--el-color-primary);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.plot-toggle-btn:hover {
-  opacity: 0.85;
+.meta-chip {
+  font-variant-numeric: tabular-nums;
 }
 
 /* 底部剧集区 */
@@ -992,7 +1309,8 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   color: var(--el-text-color-secondary);
 }
 
-.ep-card.is-playing .ep-thumb-box {
+.ep-card.is-playing .ep-thumb-box,
+.ep-card.is-selected .ep-thumb-box {
   border-color: var(--el-color-primary);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--el-color-primary) 50%, transparent);
 }
@@ -1019,35 +1337,6 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   color: #f8fafc;
   font-size: 11px;
   font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
-}
-
-.ep-play-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.24);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.ep-card:hover .ep-play-overlay,
-.ep-card:focus-visible .ep-play-overlay {
-  opacity: 1;
-}
-
-.ep-play-circle {
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  background: var(--el-color-primary);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .ep-body {
@@ -1111,6 +1400,103 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   color: var(--el-text-color-secondary);
 }
 
+/* 选中集媒体信息区（单层轻毛玻璃框，内部无嵌套方框） */
+.media-info-section {
+  margin-top: 4px;
+  padding: 18px 20px;
+  border-radius: var(--app-card-radius);
+  border: 1px solid var(--app-border);
+  background: color-mix(in srgb, var(--app-surface) 72%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--app-inner-highlight);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.media-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.media-info-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.media-info-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.media-info-overview {
+  margin: 0;
+  max-width: 960px;
+  font-size: 13px;
+  line-height: 1.72;
+  color: var(--el-text-color-regular);
+}
+
+.media-info-grid {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--el-text-color-primary) 8%, transparent);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px 28px;
+}
+
+.media-info-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.media-info-item.is-wide {
+  grid-column: span 2;
+}
+
+.media-info-item.is-full {
+  grid-column: 1 / -1;
+}
+
+.media-info-item dt {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--el-text-color-secondary);
+  letter-spacing: 0.02em;
+}
+
+.media-info-item dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--el-text-color-primary);
+  opacity: 0.92;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-info-item dd.is-mono {
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-info-item dd.is-wrap {
+  white-space: normal;
+  word-break: break-all;
+  line-height: 1.55;
+}
+
 /* 骨架屏 */
 .theater-skeleton {
   display: flex;
@@ -1122,19 +1508,30 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   background: color-mix(in srgb, var(--el-fill-color-darker) 55%, transparent);
 }
 
-.sk-poster {
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  height: auto;
-  border-radius: var(--app-card-radius);
-  border: 1px solid var(--app-border);
-  display: block;
+.sk-logo {
+  width: 210px;
+  height: 76px;
+  margin: 0 auto;
+  border-radius: 10px;
 }
 
-.sk-title {
-  width: min(280px, 68%);
-  height: 34px;
-  border-radius: 8px;
+.sk-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.sk-tool-btn {
+  height: 40px;
+  border-radius: 12px;
+}
+
+.sk-play-wide {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  margin-top: 12px;
 }
 
 .sk-meta-row {
@@ -1142,7 +1539,7 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 .sk-meta-pill {
@@ -1150,27 +1547,9 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   border-radius: 5px;
 }
 
-.sk-actions-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.sk-play-btn {
-  width: 146px;
-  height: 40px;
-  border-radius: 999px;
-}
-
-.sk-circle-btn {
-  width: 36px;
-  height: 36px;
-}
-
 .sk-plot-lines {
-  max-width: 760px;
-  margin-top: 16px;
+  max-width: 820px;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -1213,41 +1592,33 @@ watch(() => route.params.id, loadDetail, {immediate: true})
     gap: 18px;
   }
 
-  .hero-section {
+  .hero-cinematic {
+    min-height: auto;
+    padding-top: 110px;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 16px;
+    align-items: stretch;
+    gap: 18px;
   }
 
-  .hero-poster-wrap {
-    width: 160px;
-  }
-
-  .hero-info {
-    align-items: center;
-    padding-top: 0;
+  .hero-left-col {
     width: 100%;
   }
 
-  .hero-title-row,
-  .hero-meta-row,
-  .hero-actions,
-  .sk-meta-row,
-  .sk-actions-row {
+  .hero-brand-wrap {
     justify-content: center;
   }
 
-  .sk-title {
+  .hero-clearlogo {
+    max-height: 84px;
+    object-position: center bottom;
+  }
+
+  .hero-title {
+    text-align: center;
+  }
+
+  .sk-logo {
     margin: 0 auto;
-  }
-
-  .sk-plot-lines {
-    width: 100%;
-  }
-
-  .hero-plot-wrap {
-    text-align: left;
   }
 
   .ep-card {
