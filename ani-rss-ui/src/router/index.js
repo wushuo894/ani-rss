@@ -4,6 +4,7 @@ import SubscriptionView from '@/view/home/SubscriptionView.vue'
 import TorrentsInfosView from '@/view/home/TorrentsInfosView.vue'
 import LogsView from '@/view/home/LogsView.vue'
 import ConfigView from '@/view/home/ConfigView.vue'
+import PlayDetailView from '@/view/play/PlayDetailView.vue'
 import {startupPage} from '@/js/global.js'
 
 const startupPaths = ['/home', '/subscriptions']
@@ -32,6 +33,10 @@ const routes = [
     {
         path: '/settings',
         component: ConfigView
+    },
+    {
+        path: '/play/:id',
+        component: PlayDetailView
     }
 ]
 

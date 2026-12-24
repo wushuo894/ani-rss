@@ -37,7 +37,7 @@ const showWeek = useLocalStorage("show-week", true)
 /**
  * 点击订阅封面时执行的操作
  */
-const coverClickAction = useLocalStorage('cover-click-action', 'edit')
+const coverClickAction = useLocalStorage('cover-click-action', 'playlist')
 
 /**
  * 启动页

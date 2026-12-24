@@ -371,6 +371,13 @@ export let testIpWhitelist = () => fetch('api/testIpWhitelist', {method: 'post'}
 export let playList = (ani) => api.post('api/playList', ani)
 
 /**
+ * 获取番剧播放详情（本地刮削优先，缺失回退订阅数据）
+ * @param ani 订阅（id 或 url）
+ * @returns {Promise<unknown>}
+ */
+export let playDetail = (ani) => api.post('api/playDetail', ani)
+
+/**
  * 开始下载合集
  * @param info 合集
  * @returns {Promise<unknown>}

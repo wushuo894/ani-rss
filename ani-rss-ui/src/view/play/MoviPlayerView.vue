@@ -4,6 +4,7 @@
       <movi-player
           class="movi-app"
           :src="playItem.src"
+          :poster="playItem.thumbUrl || undefined"
           :controls="true"/>
     </div>
 
@@ -31,6 +32,7 @@
 
 <script setup>
 import 'movi-player'
+import {useClipboard} from "@vueuse/core";
 import {ElMessage} from "element-plus";
 import iconPotPlayer from "@/icon/icon-PotPlayer.webp";
 import iconVLC from "@/icon/icon-VLC.webp";
@@ -60,22 +62,14 @@ const openUrl = (url) => {
   window.open(url)
 }
 
+const {copy} = useClipboard({legacy: true})
+
 const copyStreamUrl = async () => {
   if (!props.playItem?.src) {
     return
   }
-  try {
-    await navigator.clipboard.writeText(props.playItem.src)
-    ElMessage.success('已复制播放链接')
-  } catch {
-    const input = document.createElement('input')
-    input.value = props.playItem.src
-    document.body.appendChild(input)
-    input.select()
-    document.execCommand('copy')
-    document.body.removeChild(input)
-    ElMessage.success('已复制播放链接')
-  }
+  await copy(props.playItem.src)
+  ElMessage.success('已复制播放链接')
 }
 </script>
 

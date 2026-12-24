@@ -1,12 +1,12 @@
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'is-play-detail': isPlayDetail }">
     <aside class="app-nav">
       <div class="app-brand">
         <img class="app-logo" src="/icon.svg" alt="ANI-RSS">
         <span>ANI-RSS</span>
       </div>
       <el-menu
-          :default-active="route.path"
+          :default-active="activeMenu"
           :ellipsis="false"
           class="app-menu"
           router>
@@ -136,9 +136,9 @@
         </button>
       </div>
     </aside>
-    <main class="app-main">
+    <main class="app-main" :class="{ 'is-scrollable': isPlayDetail }">
       <RouterView v-slot="{ Component }">
-        <KeepAlive>
+        <KeepAlive exclude="PlayDetailView">
           <component :is="Component"/>
         </KeepAlive>
       </RouterView>
@@ -218,6 +218,8 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+const isPlayDetail = computed(() => route.path.startsWith('/play/'))
+const activeMenu = computed(() => isPlayDetail.value ? '/subscriptions' : route.path)
 const themeModes = [
   {value: 'auto', label: '自动', tip: '跟随系统', icon: markRaw(Desktop)},
   {value: 'light', label: '浅色', tip: '浅色模式', icon: markRaw(Sun)},
@@ -387,6 +389,8 @@ onUnmounted(() => {
 }
 
 .app-shell {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   display: flex;
@@ -399,6 +403,12 @@ onUnmounted(() => {
   flex-direction: column;
   background: var(--app-nav-surface);
   border-right: 1px solid var(--app-border);
+}
+
+.app-shell.is-play-detail .app-nav {
+  background: color-mix(in srgb, var(--body-background-color) 52%, transparent) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
 }
 
 .app-brand {
@@ -791,6 +801,10 @@ onUnmounted(() => {
   min-width: 0;
   height: 100%;
   overflow: hidden;
+}
+
+.app-main.is-scrollable {
+  overflow-y: auto;
 }
 
 @media (max-width: 800px) {

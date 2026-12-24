@@ -56,4 +56,34 @@ public class PlayItem implements Serializable {
     @Schema(description = "扩展名")
     private String extName;
 
+    /**
+     * 单集标题（优先取本地刮削 NFO）
+     */
+    @Schema(description = "单集标题")
+    private String episodeTitle;
+
+    /**
+     * 单集简介（优先取本地刮削 NFO）
+     */
+    @Schema(description = "单集简介")
+    private String overview;
+
+    /**
+     * 播出日期（yyyy-MM-dd，优先取本地刮削 NFO）
+     */
+    @Schema(description = "播出日期")
+    private String aired;
+
+    /**
+     * 单集时长（分钟，优先取本地刮削 NFO）
+     */
+    @Schema(description = "单集时长（分钟）")
+    private String runtime;
+
+    /**
+     * 单集剧照本地路径（优先取本地刮削 -thumb 图片）
+     */
+    @Schema(description = "单集剧照路径")
+    private String thumb;
+
 }

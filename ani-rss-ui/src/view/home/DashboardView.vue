@@ -1,7 +1,6 @@
 <template>
   <div class="dashboard-page app-page-layout">
     <EditAniView ref="editAniRef"/>
-    <PlayListView ref="playListRef"/>
     <CoverView ref="coverRef"/>
     <DelAniView ref="delAniRef" @callback="reloadAfterDelete"/>
     <BgmRateView ref="bgmRateRef"/>
@@ -100,7 +99,7 @@
                   <AniCoverView
                       :item="ani"
                       @edit="editAniRef?.show"
-                      @playlist="playListRef?.show"
+                      @playlist="openPlayDetail"
                       @cover="coverRef?.show"
                       @del="delAniRef?.show"
                       @rate="bgmRateRef?.show"/>
@@ -201,7 +200,6 @@ import * as http from "@/js/http.js";
 import AniCoverView from "@/view/home/AniCoverView.vue";
 import AniCoverSkeletonView from "@/view/home/AniCoverSkeletonView.vue";
 import EditAniView from "@/view/home/EditAniView.vue";
-import PlayListView from "@/view/play/PlayListView.vue";
 import CoverView from "@/view/home/CoverView.vue";
 import DelAniView from "@/view/home/DelAniView.vue";
 import BgmRateView from "@/view/home/BgmRateView.vue";
@@ -223,8 +221,13 @@ const todayTrack = ref()
 const editAniRef = ref()
 const delAniRef = ref()
 const coverRef = ref()
-const playListRef = ref()
 const bgmRateRef = ref()
+
+const openPlayDetail = item => {
+  if (item?.id) {
+    router.push(`/play/${item.id}`)
+  }
+}
 const config = ref({
   procrastinatingDay: 14
 })

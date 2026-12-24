@@ -1,6 +1,5 @@
 <template>
   <EditAniView ref="editAniRef"/>
-  <PlayListView ref="playListRef"/>
   <CoverView ref="coverRef"/>
   <DelAniView ref="delAniRef"/>
   <BgmRateView ref="bgmRateRef"/>
@@ -25,7 +24,7 @@
                 <AniCoverView
                     :item="item"
                     @edit="editAniRef?.show"
-                    @playlist="playListRef?.show"
+                    @playlist="openPlayDetail"
                     @cover="coverRef?.show"
                     @del="delAniRef?.show"
                     @rate="bgmRateRef?.show"
@@ -40,7 +39,7 @@
               <AniCoverView
                   :item="item"
                   @edit="editAniRef?.show"
-                  @playlist="playListRef?.show"
+                  @playlist="openPlayDetail"
                   @cover="coverRef?.show"
                   @del="delAniRef?.show"
                   @rate="bgmRateRef?.show"
@@ -56,8 +55,8 @@
 
 <script setup>
 import {computed, onMounted, ref} from "vue";
+import {useRouter} from "vue-router";
 import EditAniView from "./EditAniView.vue";
-import PlayListView from "@/view/play/PlayListView.vue";
 import CoverView from "./CoverView.vue";
 import DelAniView from "./DelAniView.vue";
 import BgmRateView from "./BgmRateView.vue";
@@ -73,11 +72,17 @@ const props = defineProps({
 })
 const emit = defineEmits(['loaded'])
 
+const router = useRouter()
 const editAniRef = ref()
 const delAniRef = ref()
 const coverRef = ref()
-const playListRef = ref()
 const bgmRateRef = ref()
+
+const openPlayDetail = item => {
+  if (item?.id) {
+    router.push(`/play/${item.id}`)
+  }
+}
 
 const weekList = ref([])
 const filterList = ref([])

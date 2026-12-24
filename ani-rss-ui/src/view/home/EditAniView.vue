@@ -54,6 +54,8 @@ import AniView from "./AniView.vue";
 import {aniData} from "@/js/ani.js";
 import * as http from '@/js/http.js'
 
+const emit = defineEmits(['load'])
+
 const dialogVisible = ref(false)
 const downloadPathDialogVisible = ref(false)
 
@@ -86,6 +88,7 @@ const editAni = () => {
       .then(res => {
         ElMessage.success(res.message)
         window.$reLoadList?.()
+        emit('load')
         dialogVisible.value = false
       })
       .finally(callback.value)
