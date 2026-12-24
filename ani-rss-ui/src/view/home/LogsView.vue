@@ -140,6 +140,7 @@
 
 <script setup>
 import {computed, nextTick, onActivated, onDeactivated, onUnmounted, ref} from "vue";
+import {useClipboard} from "@vueuse/core";
 import {ArrowDown, CopyDocument, Search} from "@element-plus/icons-vue";
 import {ElMessage, ElMessageBox} from "element-plus";
 import {authorization} from "@/js/global.js";
@@ -232,14 +233,12 @@ const highlightMessage = message => {
       .map(part => ({text: part, match: part.toLowerCase() === lower}))
 }
 
+const {copy} = useClipboard({legacy: true})
+
 const copyLogEntry = async entry => {
   const line = `${entry.timestamp} [${entry.level}] ${entry.loggerName} - ${entry.message}`
-  try {
-    await navigator.clipboard.writeText(line)
-    ElMessage.success('已复制该条日志')
-  } catch {
-    ElMessage.error('复制失败，请手动选择文本')
-  }
+  await copy(line)
+  ElMessage.success('已复制该条日志')
 }
 
 const isNearBottom = () => {

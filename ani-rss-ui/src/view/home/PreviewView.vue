@@ -166,6 +166,7 @@
 
 <script setup>
 import {computed, ref} from "vue";
+import {useClipboard} from "@vueuse/core";
 import {ElMessage, ElMessageBox} from "element-plus";
 import {CopyDocument, FolderOpened} from "@element-plus/icons-vue";
 import PopconfirmView from "@/view/custom/PopconfirmView.vue";
@@ -230,33 +231,11 @@ const selectFilter = label => {
   clearSelection()
 }
 
-const fallbackCopy = value => {
-  const input = document.createElement('input');
-  input.value = value
-  document.body.appendChild(input);
-  input.select();
-  const copied = document.execCommand('copy');
-  document.body.removeChild(input);
-  return copied
-}
+const {copy} = useClipboard({legacy: true})
 
 const copyTorrent = async value => {
-  let copied = false
-  try {
-    if (!navigator.clipboard?.writeText) {
-      throw new Error('Clipboard API is unavailable')
-    }
-    await navigator.clipboard.writeText(value)
-    copied = true
-  } catch {
-    copied = fallbackCopy(value)
-  }
-
-  if (copied) {
-    ElMessage.success('已复制')
-  } else {
-    ElMessage.error('复制失败')
-  }
+  await copy(value)
+  ElMessage.success('已复制')
 }
 
 // 通过弹窗展示当前种子文件的完整路径，避免长路径挤占表格列宽。

@@ -94,6 +94,7 @@
 import {ElMessage} from "element-plus";
 import {Calendar, DocumentCopy} from "@element-plus/icons-vue";
 import {ref} from "vue";
+import {useClipboard} from "@vueuse/core";
 import * as http from "@/js/http.js";
 import {Github} from "@vicons/fa";
 import {getBaseUrl} from "@/js/global.js";
@@ -122,13 +123,10 @@ let copyIcs = () => {
   copy(url)
 }
 
-let copy = (v) => {
-  const input = document.createElement('input');
-  input.value = v
-  document.body.appendChild(input);
-  input.select();
-  document.execCommand('copy');
-  document.body.removeChild(input);
+const {copy: copyToClipboard} = useClipboard({legacy: true})
+
+let copy = async (v) => {
+  await copyToClipboard(v)
   ElMessage.success('已复制')
 }
 

@@ -58,7 +58,7 @@
 
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from "vue";
-import {useDark} from "@vueuse/core";
+import {useClipboard, useDark} from "@vueuse/core";
 import {ElMessage} from "element-plus";
 import {Delete, DocumentCopy} from "@element-plus/icons-vue";
 import {basicSetup} from "codemirror";
@@ -184,23 +184,15 @@ const updateCursor = (state) => {
   }
 }
 
+const {copy} = useClipboard({legacy: true})
+
 const copyCode = async () => {
   const text = props.modelValue || ''
   if (!text) {
     return
   }
-  try {
-    await navigator.clipboard.writeText(text)
-    ElMessage.success('已复制代码')
-  } catch {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    document.body.appendChild(textarea)
-    textarea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textarea)
-    ElMessage.success('已复制代码')
-  }
+  await copy(text)
+  ElMessage.success('已复制代码')
 }
 
 const clearCode = () => {

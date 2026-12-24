@@ -257,7 +257,7 @@
 <script setup>
 import {computed, ref} from "vue";
 import {ElMessage} from "element-plus";
-import {createReusableTemplate, useLocalStorage} from "@vueuse/core";
+import {createReusableTemplate, useClipboard, useLocalStorage} from "@vueuse/core";
 import {DocumentCopy, Download as DownloadIcon, Grid, List} from "@element-plus/icons-vue";
 import {proxyImage} from "@/js/global.js";
 import {fromNow} from "@/js/format.js";
@@ -545,13 +545,10 @@ const batchDone = () => {
   window.$reLoadList?.()
 }
 
-const copy = (v) => {
-  const input = document.createElement('input')
-  input.value = v
-  document.body.appendChild(input)
-  input.select()
-  document.execCommand('copy')
-  document.body.removeChild(input)
+const {copy: copyToClipboard} = useClipboard({legacy: true})
+
+const copy = async (v) => {
+  await copyToClipboard(v)
   ElMessage.success('已复制')
 }
 </script>

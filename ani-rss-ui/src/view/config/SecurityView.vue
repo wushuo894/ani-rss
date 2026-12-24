@@ -194,6 +194,7 @@
 
 <script setup>
 import {onMounted, ref} from "vue";
+import {useClipboard} from "@vueuse/core";
 import {ElMessage, ElMessageBox} from "element-plus";
 import {Key, User} from "@element-plus/icons-vue";
 import dayjs from "dayjs";
@@ -334,22 +335,14 @@ const createApiKey = () => {
   props.config.apiKey = generateRandomString(64);
 }
 
+const {copy: copyToClipboard} = useClipboard({legacy: true})
+
 const copy = async (v) => {
   if (!v) {
     return
   }
-  try {
-    await navigator.clipboard.writeText(v)
-    ElMessage.success('已复制')
-  } catch {
-    const input = document.createElement('input');
-    input.value = v
-    document.body.appendChild(input);
-    input.select();
-    document.execCommand('copy');
-    document.body.removeChild(input);
-    ElMessage.success('已复制')
-  }
+  await copyToClipboard(v)
+  ElMessage.success('已复制')
 }
 
 const props = defineProps(['config'])

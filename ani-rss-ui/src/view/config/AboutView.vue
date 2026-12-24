@@ -295,6 +295,7 @@
 
 <script setup>
 import {computed, onActivated, onMounted, ref, watch} from "vue";
+import {useClipboard} from "@vueuse/core";
 import {ElMessage, ElMessageBox} from "element-plus";
 import {ArrowDown, Check, InfoFilled, Top} from "@element-plus/icons-vue";
 import {Book, Github, Telegram} from "@vicons/fa";
@@ -471,6 +472,8 @@ const formatStartTime = (ts) => {
   return `${d.getMonth() + 1}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+const {copy} = useClipboard({legacy: true})
+
 const copyDiagnosticInfo = async () => {
   if (!jvmInfo.value) {
     return
@@ -491,18 +494,8 @@ const copyDiagnosticInfo = async () => {
     gcSummary ? `- **GC**: ${gcSummary}` : ''
   ].filter(Boolean).join('\n')
 
-  try {
-    await navigator.clipboard.writeText(lines)
-    ElMessage.success('已复制诊断信息')
-  } catch {
-    const textarea = document.createElement('textarea')
-    textarea.value = lines
-    document.body.appendChild(textarea)
-    textarea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textarea)
-    ElMessage.success('已复制诊断信息')
-  }
+  await copy(lines)
+  ElMessage.success('已复制诊断信息')
 }
 
 onMounted(() => {
