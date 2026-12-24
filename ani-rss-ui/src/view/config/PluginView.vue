@@ -225,7 +225,7 @@
 <script setup>
 import {computed, onMounted, ref, watch} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
-import {Bell, Box, Download, Link, Monitor, Search, Sort, WarningFilled} from "@element-plus/icons-vue";
+import {Bell, Box, Download, Link, Monitor, Search, Sort, VideoPlay, WarningFilled} from "@element-plus/icons-vue";
 import UploadView from "@/view/custom/UploadView.vue";
 import PluginSourceDialogView from "@/view/config/PluginSourceDialogView.vue";
 import * as http from "@/js/http.js";
@@ -369,7 +369,8 @@ const handleUpdateAll = () => {
 const typeLabelMap = {
   download: '下载器',
   webui: 'WebUI',
-  notification: '通知'
+  notification: '通知',
+  player: '播放器'
 }
 
 const typeLabel = type => {
@@ -382,7 +383,8 @@ const typeLabel = type => {
 const typeIconMap = {
   download: Download,
   webui: Monitor,
-  notification: Bell
+  notification: Bell,
+  player: VideoPlay
 }
 
 const typeIcon = type => typeIconMap[String(type || '').toLowerCase()] || Box
@@ -746,6 +748,12 @@ onMounted(() => {
   border-color: rgba(16, 185, 129, 0.3);
 }
 
+.plugin-icon-box.is-player {
+  color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08));
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
 .plugin-title-stack {
   display: flex;
   flex-direction: column;
@@ -861,6 +869,12 @@ onMounted(() => {
   color: #10b981;
   background: rgba(16, 185, 129, 0.14);
   border-color: rgba(16, 185, 129, 0.28);
+}
+
+.type-badge.is-player {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.28);
 }
 
 .status-badge.is-installed {

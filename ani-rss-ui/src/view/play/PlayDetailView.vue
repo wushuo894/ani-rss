@@ -25,29 +25,76 @@
             class="theater-clearlogo"/>
       </header>
 
-      <!-- 骨架屏加载态 -->
-      <div v-if="loading" class="theater-skeleton">
-        <div class="hero-section">
-          <el-skeleton animated class="sk-poster-wrap">
+      <!-- 骨架屏加载态（与真实剧场页 1:1 布局对齐，避免加载完成瞬间跳动） -->
+      <div v-if="loading" class="theater-skeleton" aria-busy="true">
+        <section class="hero-section">
+          <el-skeleton animated class="hero-poster-wrap">
             <template #template>
-              <el-skeleton-item variant="image" class="sk-poster"/>
+              <el-skeleton-item variant="rect" class="sk-poster"/>
             </template>
           </el-skeleton>
-          <div class="hero-info">
-            <el-skeleton animated :rows="5"/>
-          </div>
-        </div>
-        <div class="episode-rail">
-          <div v-for="i in 4" :key="i" class="ep-card is-skeleton">
-            <el-skeleton animated>
+
+          <el-skeleton animated class="hero-info">
+            <template #template>
+              <el-skeleton-item variant="rect" class="sk-title"/>
+              <div class="sk-meta-row">
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 48px;"/>
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 44px;"/>
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 56px;"/>
+                <el-skeleton-item variant="rect" class="sk-meta-pill" style="width: 96px;"/>
+              </div>
+              <div class="sk-actions-row">
+                <el-skeleton-item variant="rect" class="sk-play-btn"/>
+                <el-skeleton-item variant="circle" class="sk-circle-btn"/>
+              </div>
+              <div class="sk-plot-lines">
+                <el-skeleton-item variant="text" style="width: 94%; height: 14px;"/>
+                <el-skeleton-item variant="text" style="width: 88%; height: 14px;"/>
+                <el-skeleton-item variant="text" style="width: 66%; height: 14px;"/>
+              </div>
+            </template>
+          </el-skeleton>
+        </section>
+
+        <section class="episodes-section">
+          <div class="episodes-head">
+            <el-skeleton animated class="sk-head-left">
               <template #template>
-                <el-skeleton-item variant="image" class="sk-thumb"/>
-                <el-skeleton-item variant="text" style="width: 72%; margin-top: 10px;"/>
-                <el-skeleton-item variant="text" style="width: 48%; margin-top: 6px;"/>
+                <div class="sk-head-row">
+                  <el-skeleton-item variant="rect" style="width: 72px; height: 22px; border-radius: 6px;"/>
+                  <el-skeleton-item variant="text" style="width: 64px; height: 14px;"/>
+                </div>
+              </template>
+            </el-skeleton>
+            <el-skeleton animated class="sk-head-right">
+              <template #template>
+                <div class="sk-head-row">
+                  <el-skeleton-item variant="rect" style="width: 62px; height: 32px; border-radius: 999px;"/>
+                  <template v-if="episodeLayout === 'rail'">
+                    <el-skeleton-item variant="circle" style="width: 32px; height: 32px;"/>
+                    <el-skeleton-item variant="circle" style="width: 32px; height: 32px;"/>
+                  </template>
+                </div>
               </template>
             </el-skeleton>
           </div>
-        </div>
+
+          <div :class="episodeLayout === 'grid' ? 'episode-grid' : 'episode-rail'">
+            <div v-for="i in 6" :key="i" class="ep-card is-skeleton">
+              <el-skeleton animated>
+                <template #template>
+                  <el-skeleton-item variant="rect" class="sk-thumb"/>
+                  <div class="sk-ep-body">
+                    <el-skeleton-item variant="text" style="width: 76%; height: 15px;"/>
+                    <el-skeleton-item variant="text" style="width: 46%; height: 12px;"/>
+                    <el-skeleton-item variant="text" style="width: 96%; height: 12px; margin-top: 3px;"/>
+                    <el-skeleton-item variant="text" style="width: 72%; height: 12px;"/>
+                  </div>
+                </template>
+              </el-skeleton>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- 主内容 -->
@@ -95,7 +142,8 @@
           <div class="player-stage-body">
             <MoviPlayerView
                 :key="activePlayItem.filename"
-                :playItem="activePlayItem"/>
+                :playItem="activePlayItem"
+                :playerInstalled="Boolean(detail.playerInstalled)"/>
           </div>
         </section>
 
@@ -1064,21 +1112,99 @@ watch(() => route.params.id, loadDetail, {immediate: true})
 }
 
 /* 骨架屏 */
-.sk-poster-wrap {
-  width: 210px;
-  flex-shrink: 0;
+.theater-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.theater-skeleton :deep(.el-skeleton__item) {
+  background: color-mix(in srgb, var(--el-fill-color-darker) 55%, transparent);
 }
 
 .sk-poster {
-  width: 210px;
-  height: 315px;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  height: auto;
   border-radius: var(--app-card-radius);
+  border: 1px solid var(--app-border);
+  display: block;
+}
+
+.sk-title {
+  width: min(280px, 68%);
+  height: 34px;
+  border-radius: 8px;
+}
+
+.sk-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.sk-meta-pill {
+  height: 16px;
+  border-radius: 5px;
+}
+
+.sk-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.sk-play-btn {
+  width: 146px;
+  height: 40px;
+  border-radius: 999px;
+}
+
+.sk-circle-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.sk-plot-lines {
+  max-width: 760px;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sk-head-left,
+.sk-head-right {
+  width: auto;
+}
+
+.sk-head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ep-card.is-skeleton {
+  cursor: default;
 }
 
 .sk-thumb {
   width: 100%;
-  height: 148px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   border-radius: 12px;
+  border: 1px solid var(--app-border);
+  display: block;
+}
+
+.sk-ep-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 2px 0;
 }
 
 @media (max-width: 768px) {
@@ -1101,12 +1227,23 @@ watch(() => route.params.id, loadDetail, {immediate: true})
   .hero-info {
     align-items: center;
     padding-top: 0;
+    width: 100%;
   }
 
   .hero-title-row,
   .hero-meta-row,
-  .hero-actions {
+  .hero-actions,
+  .sk-meta-row,
+  .sk-actions-row {
     justify-content: center;
+  }
+
+  .sk-title {
+    margin: 0 auto;
+  }
+
+  .sk-plot-lines {
+    width: 100%;
   }
 
   .hero-plot-wrap {

@@ -26,6 +26,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 挂载已安装的播放器插件静态资源到 /player/**（优先于全局 /**）
+        List<String> pluginPlayers = PluginService.listPlayerResourceLocations();
+        PluginService.markPlayerPluginLoaded(CollUtil.isNotEmpty(pluginPlayers));
+        if (CollUtil.isNotEmpty(pluginPlayers)) {
+            registry.addResourceHandler("/player/**")
+                    .addResourceLocations(pluginPlayers.toArray(String[]::new))
+                    .resourceChain(false)
+                    .addResolver(new EncodedResourceResolver());
+        }
+
         ResourceHandlerRegistration registration = registry.addResourceHandler("/**");
         // 优先加载插件 JAR 内的 WebUI 静态资源（META-INF/resources/），再回退内置前端
         List<String> pluginWebUIs = PluginService.listWebUIResourceLocations();

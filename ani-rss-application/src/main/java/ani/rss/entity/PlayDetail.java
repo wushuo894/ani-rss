@@ -51,4 +51,7 @@ public class PlayDetail implements Serializable {
 
     @Schema(description = "已下载视频列表")
     private List<PlayItem> items = new ArrayList<>();
+
+    @Schema(description = "是否已安装并启用网页播放器插件")
+    private Boolean playerInstalled = false;
 }

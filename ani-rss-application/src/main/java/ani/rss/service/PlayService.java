@@ -100,7 +100,8 @@ public class PlayService {
                 .setPoster(poster)
                 .setBackdrop(backdrop)
                 .setLogo(logo)
-                .setItems(items);
+                .setItems(items)
+                .setPlayerInstalled(PluginService.hasPlayerPlugin());
     }
 
     /**

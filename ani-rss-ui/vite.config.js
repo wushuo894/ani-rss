@@ -19,6 +19,11 @@ export default defineConfig({
                 target: serverHost ? serverHost : 'http://127.0.0.1:7789',
                 changeOrigin: true,
                 secure: false
+            },
+            '/player': {
+                target: serverHost ? serverHost : 'http://127.0.0.1:7789',
+                changeOrigin: true,
+                secure: false
             }
         }
     },
@@ -72,10 +77,6 @@ export default defineConfig({
                         {
                             name: 'element-icon',
                             test: /node_modules[\\/](@element-plus[\\/]icons-vue)/,
-                        },
-                        {
-                            name: 'movi-player',
-                            test: /node_modules[\\/]movi-player/,
                         },
                         {
                             name: 'element-plus',

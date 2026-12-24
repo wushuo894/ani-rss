@@ -54,10 +54,11 @@ public class PluginService {
     public static final String TYPE_DOWNLOAD = "download";
     public static final String TYPE_WEBUI = "webui";
     public static final String TYPE_NOTIFICATION = "notification";
+    public static final String TYPE_PLAYER = "player";
 
     private static final String PLUGIN_MANIFEST = "plugin.json";
     private static final String CACHE_FILE_NAME = "plugins.json";
-    private static final Set<String> VALID_TYPES = Set.of(TYPE_DOWNLOAD, TYPE_WEBUI, TYPE_NOTIFICATION);
+    private static final Set<String> VALID_TYPES = Set.of(TYPE_DOWNLOAD, TYPE_WEBUI, TYPE_NOTIFICATION, TYPE_PLAYER);
 
     /**
      * 已注册的下载器插件元信息表（key = 下载器实现类简单名）
@@ -80,9 +81,12 @@ public class PluginService {
     }
 
     /**
-     * 插件 JAR 扫描结果（包含已校验通过的 plugin.json 元信息与 WebUI 标记）
+     * 插件 JAR 扫描结果（包含已校验通过的 plugin.json 元信息与静态资源插件标记）
      */
-    private record LoadedPluginJar(File jarFile, PluginInfo info, boolean hasWebUI) {
+    private record LoadedPluginJar(File jarFile, PluginInfo info, boolean hasWebUI, boolean hasPlayer) {
+        boolean isStaticResourcePlugin() {
+            return hasWebUI || hasPlayer;
+        }
     }
 
     /**
@@ -112,12 +116,42 @@ public class PluginService {
     }
 
     /**
+     * 扫描 plugins 目录下兼容当前版本的播放器插件
+     *
+     * @return Spring MVC 可直接挂载的 jar:file:.../META-INF/resources/player/ 资源路径列表
+     */
+    public static List<String> listPlayerResourceLocations() {
+        List<String> locations = new ArrayList<>();
+        for (LoadedPluginJar plugin : listCompatiblePluginJars(false)) {
+            if (!plugin.hasPlayer()) {
+                continue;
+            }
+            locations.add("jar:" + plugin.jarFile().toURI() + "!/META-INF/resources/player/");
+            log.info("加载播放器插件 {} ({})", plugin.info().getName(), plugin.jarFile().getName());
+        }
+        return locations;
+    }
+
+    /**
+     * 当前是否已加载兼容的播放器插件（由启动期静态资源注册结果决定）
+     */
+    private static volatile boolean PLAYER_PLUGIN_LOADED = false;
+
+    public static void markPlayerPluginLoaded(boolean loaded) {
+        PLAYER_PLUGIN_LOADED = loaded;
+    }
+
+    public static boolean hasPlayerPlugin() {
+        return PLAYER_PLUGIN_LOADED;
+    }
+
+    /**
      * 装载 plugins 目录下所有兼容当前版本的扩展插件 JAR（下载器与通知渠道）并注册为 Spring Bean
      */
     public static void loadPlugins() {
         List<LoadedPluginJar> runtimePlugins = listCompatiblePluginJars(true)
                 .stream()
-                .filter(plugin -> !plugin.hasWebUI())
+                .filter(plugin -> !plugin.isStaticResourcePlugin())
                 .toList();
         if (CollUtil.isEmpty(runtimePlugins)) {
             return;
@@ -302,7 +336,8 @@ public class PluginService {
             }
 
             boolean hasWebUI = TYPE_WEBUI.equals(info.getType());
-            return new LoadedPluginJar(jarFile, info, hasWebUI);
+            boolean hasPlayer = TYPE_PLAYER.equals(info.getType());
+            return new LoadedPluginJar(jarFile, info, hasWebUI, hasPlayer);
         } catch (Exception e) {
             log.warn("解析插件 {} 失败: {}", jarFile.getName(), e.getMessage());
             return null;
@@ -555,7 +590,7 @@ public class PluginService {
         FileUtil.mkdir(pluginsDir);
         File targetFile = new File(pluginsDir, filename);
         FileUtil.move(tempFile, targetFile, true);
-        replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, inspected.info(), inspected.hasWebUI()));
+        replaceOtherWebUIPluginsIfNeeded(new LoadedPluginJar(targetFile, inspected.info(), inspected.hasWebUI(), inspected.hasPlayer()));
     }
 
     /**
