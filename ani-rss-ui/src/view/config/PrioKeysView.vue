@@ -1,5 +1,5 @@
 <template>
-  <el-dialog title="关键词设置" v-if="add" v-model:model-value="add" center align-center width="300"
+  <el-dialog title="关键词设置" v-if="add" v-model:model-value="add" append-to-body center align-center width="300"
              @open="$nextTick(() => $refs.keywordInputRef?.focus())">
     <form @submit.prevent="addKeyword">
       <SettingsItem label="关键词">

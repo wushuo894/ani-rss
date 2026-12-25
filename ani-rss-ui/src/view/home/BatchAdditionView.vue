@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="批量添加订阅" width="min(860px, calc(100vw - 24px))" align-center
+  <el-dialog v-model="visible" append-to-body title="批量添加订阅" width="min(860px, calc(100vw - 24px))" align-center
              :close-on-click-modal="false" :close-on-press-escape="false">
     <el-tabs v-model="activeName" type="card" @tab-remove="closeItemById">
       <el-tab-pane v-for="item in entries" :key="item.id" :name="item.id" closable>
