@@ -17,7 +17,6 @@ import java.util.function.Function;
 public class IpWhitelist implements Function<HttpServletRequest, Boolean> {
     @Override
     public Boolean apply(HttpServletRequest request) {
-        String ip = AuthUtil.getIp();
         Config config = ConfigUtil.CONFIG;
         String ipWhitelistStr = config.getIpWhitelistStr();
         Boolean ipWhitelist = config.getIpWhitelist();
@@ -27,6 +26,8 @@ public class IpWhitelist implements Function<HttpServletRequest, Boolean> {
         if (StrUtil.isBlank(ipWhitelistStr)) {
             return false;
         }
+        // 解析失败时禁止免登录，不能用代理地址或展示文本匹配白名单。
+        String ip = AuthUtil.getClientIp();
         if (StrUtil.isBlank(ip)) {
             return false;
         }
@@ -34,6 +35,11 @@ public class IpWhitelist implements Function<HttpServletRequest, Boolean> {
             List<String> list = StrUtil.split(ipWhitelistStr, "\n", true, true);
             for (String string : list) {
                 if (string.equals(ip)) {
+                    return true;
+                }
+                // 单 IP 规则按规范化格式比对（兼容 IPv6 展开/压缩及 IPv4-mapped IPv6）
+                String normalizedRule = AuthUtil.normalizeIp(string);
+                if (StrUtil.isNotBlank(normalizedRule) && normalizedRule.equals(ip)) {
                     return true;
                 }
                 // 非ipv4
