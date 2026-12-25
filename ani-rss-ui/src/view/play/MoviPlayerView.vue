@@ -61,6 +61,7 @@ import {useClipboard} from "@vueuse/core";
 import {ElMessage} from "element-plus";
 import {VideoPlay} from "@element-plus/icons-vue";
 import {getBaseUrl} from "@/js/global.js";
+import iconAniKino from "@/icon/icon-AniKino.svg";
 import iconPotPlayer from "@/icon/icon-PotPlayer.webp";
 import iconVLC from "@/icon/icon-VLC.webp";
 import iconIINA from "@/icon/icon-IINA.webp";
@@ -123,6 +124,7 @@ const goPluginMarket = () => {
 const encodeUrl = (str) => encodeURIComponent(str || '')
 
 const externalPlayers = [
+  {name: 'AniKino', icon: iconAniKino, url: item => `anikino://play?url=${encodeUrl(item.src)}&title=${encodeUrl(item.name || item.title)}`},
   {name: 'PotPlayer', icon: iconPotPlayer, url: item => `potplayer://${item.src}`},
   {name: 'VLC', icon: iconVLC, url: item => `vlc://${item.src}`},
   {name: 'IINA', icon: iconIINA, url: item => `iina://weblink?url=${encodeUrl(item.src)}&mpv_force-media-title=${item.name}`},
