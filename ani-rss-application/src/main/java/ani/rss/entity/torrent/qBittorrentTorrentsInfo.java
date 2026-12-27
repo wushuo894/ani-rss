@@ -5,6 +5,7 @@ import ani.rss.download.qBittorrent;
 import ani.rss.enums.TorrentsStateEnum;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.google.gson.annotations.SerializedName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -23,6 +24,10 @@ public class qBittorrentTorrentsInfo extends TorrentsInfo implements Serializabl
      */
     @Schema(description = "标签")
     private String tags;
+
+    /** qBittorrent 报告的实际内容路径，用于确认磁盘上的迁移结果。 */
+    @SerializedName("content_path")
+    private String contentPath;
 
     public TorrentsInfo toTorrentsInfo() {
         // 将标签转换为 List
