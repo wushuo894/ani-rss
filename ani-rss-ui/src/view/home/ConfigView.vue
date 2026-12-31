@@ -59,7 +59,7 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref, watch} from "vue";
+import {computed, onMounted, provide, ref, watch} from "vue";
 import {useRoute} from "vue-router";
 import {useEventListener} from "@vueuse/core";
 import {ElMessage} from "element-plus";
@@ -131,9 +131,12 @@ const loadConfig = () => {
       })
 }
 
+/**
+ * 保存设置并返回保存结果，Bangumi 授权也使用相同的表单处理和保存状态。
+ */
 const saveConfig = () => {
   if (loading.value || configButtonLoading.value) {
-    return
+    return false
   }
   const prevTheme = (() => {
     try {
@@ -144,7 +147,9 @@ const saveConfig = () => {
   })()
 
   configButtonLoading.value = true
-  let my_config = JSON.parse(JSON.stringify(config.value))
+  // 只把本次提交的内容标记为已保存，保留请求期间的新修改。
+  const snapshot = JSON.stringify(config.value)
+  const my_config = JSON.parse(snapshot)
 
   let username = my_config.login.username.trim()
   let password = my_config.login.password.trim()
@@ -154,19 +159,29 @@ const saveConfig = () => {
     my_config.login.password = md5(password);
   }
 
-  http.setConfig(my_config)
+  // OAuth 令牌由服务端管理，不回传页面打开时的旧值。
+  delete my_config.bgmRefreshToken
+  if (my_config.bgmTokenType === 'AUTO') {
+    delete my_config.bgmToken
+  }
+
+  return http.setConfig(my_config)
       .then(res => {
-        savedSnapshot.value = JSON.stringify(config.value)
+        savedSnapshot.value = snapshot
         if ((my_config.theme?.url || '') !== (prevTheme.url || '') || my_config.theme?.t !== prevTheme.t) {
           applyThemeUrl(my_config.theme?.url || '', my_config.theme?.t)
         }
         ElMessage.success(res.message)
         window.$reLoadList?.()
+        return true
       })
       .finally(() => {
         configButtonLoading.value = false
       })
 }
+
+// 让嵌套在基本设置内的 Bangumi 面板复用保存流程，无需刷新设置页。
+provide('saveConfig', saveConfig)
 
 useEventListener(window, 'keydown', event => {
   if (route.path !== '/settings' || isReadOnlyTab.value) {

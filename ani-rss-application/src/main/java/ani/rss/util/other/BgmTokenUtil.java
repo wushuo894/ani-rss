@@ -5,6 +5,7 @@ import ani.rss.entity.Config;
 import ani.rss.entity.web.Header;
 import ani.rss.enums.BgmTokenTypeEnum;
 import ani.rss.util.basic.HttpReq;
+import cn.hutool.core.lang.Assert;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
@@ -98,17 +99,32 @@ public final class BgmTokenUtil {
                 "redirect_uri", bgmRedirectUri
         );
 
+        exchangeToken(bodyMap);
+        log.info("BgmToken 已自动刷新");
+    }
+
+    /**
+     * 授权回调和自动续期共用令牌交换流程，网络请求完成后再加锁保存。
+     */
+    public static void exchangeToken(Map<String, String> bodyMap) {
         HttpReq.post("https://bgm.tv/oauth/access_token", bodyMap)
                 .then(res -> {
                     HttpReq.assertStatus(res);
                     JsonObject jsonObject = GsonStatic.fromJson(res.body(), JsonObject.class);
                     String accessToken = jsonObject.get("access_token").getAsString();
                     String refreshToken = jsonObject.get("refresh_token").getAsString();
-                    CONFIG.setBgmToken(accessToken)
-                            .setBgmRefreshToken(refreshToken);
-                });
+                    Assert.notBlank(accessToken, "Bangumi 返回的访问令牌为空");
+                    Assert.notBlank(refreshToken, "Bangumi 返回的刷新令牌为空");
 
-        ConfigUtil.sync();
-        log.info("BgmToken 已自动刷新");
+                    // 两个令牌必须配对写入，避免延迟返回的续期结果覆盖手动配置或新授权。
+                    ConfigUtil.update(config -> {
+                        Assert.isTrue(config.getBgmTokenType() == BgmTokenTypeEnum.AUTO, "Bangumi 已切换到手动模式");
+                        if (bodyMap.containsKey("refresh_token")) {
+                            Assert.isTrue(bodyMap.get("refresh_token").equals(config.getBgmRefreshToken()),
+                                    "Bangumi 授权已更新，忽略旧的续期结果");
+                        }
+                        config.setBgmToken(accessToken).setBgmRefreshToken(refreshToken);
+                    });
+                });
     }
 }

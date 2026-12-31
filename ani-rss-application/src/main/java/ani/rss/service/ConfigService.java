@@ -10,13 +10,13 @@ import ani.rss.entity.Login;
 import ani.rss.entity.ProxyTest;
 import ani.rss.entity.web.Result;
 import ani.rss.entity.web.ResultCode;
+import ani.rss.enums.BgmTokenTypeEnum;
 import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.ConfigUtil;
 import ani.rss.util.other.TorrentUtil;
 import cn.hutool.core.codec.Base64;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import jakarta.annotation.Resource;
@@ -41,9 +41,12 @@ public class ConfigService {
     @Resource
     private TaskService taskService;
 
+    /**
+     * 从同一份配置快照生成设置页数据，避免读到更新中的授权信息。
+     */
     public Config config() {
         String version = MavenUtils.getVersion();
-        Config config = ObjectUtil.clone(ConfigUtil.CONFIG);
+        Config config = ConfigUtil.snapshot();
 
         // 是否为默认登录账号与密码，用于提示用户及时修改密码
         boolean isDefault = DefaultConfigFactory.isDefaultLogin(config);
@@ -57,14 +60,35 @@ public class ConfigService {
         return config;
     }
 
+    /**
+     * 与 OAuth 回调、后台续期共用配置写入锁，保存完成后再调整后台任务。
+     */
     public void setConfig(Config newConfig) {
         Config config = ConfigUtil.CONFIG;
-        Login login = config.getLogin();
-        String username = login.getUsername();
-        String password = login.getPassword();
         Integer renameSleepSeconds = config.getRenameSleepSeconds();
         Integer sleep = config.getRssSleepMinutes();
         String download = config.getDownloadToolType();
+
+        ConfigUtil.update(current -> applySettings(current, newConfig));
+
+        // 时间间隔发生改变，重启任务
+        if (!Objects.equals(config.getRssSleepMinutes(), sleep) ||
+                !Objects.equals(config.getRenameSleepSeconds(), renameSleepSeconds)) {
+            taskService.restart();
+        }
+        // 下载工具发生改变
+        if (!download.equals(config.getDownloadToolType())) {
+            TorrentUtil.loadDownloadTool();
+        }
+    }
+
+    /**
+     * 合并设置页提交的可编辑字段，保留页面打开后服务端写入的最新数据。
+     */
+    private static void applySettings(Config config, Config newConfig) {
+        Login login = config.getLogin();
+        String username = login.getUsername();
+        String password = login.getPassword();
 
         // 保留服务端维护的字段和由专用接口保存的插件源。
         BeanUtils.copyIgnoreNull(newConfig, config,
@@ -72,7 +96,17 @@ public class ConfigService {
                 Config::getOutTradeNo,
                 Config::getTryOut,
                 Config::getJwtKey,
+                Config::getBgmToken,
+                Config::getBgmRefreshToken,
                 Config::getCustomPluginSources);
+
+        // OAuth 令牌只由授权回调和续期更新。手动模式允许显式清空，并停用旧续期令牌。
+        if (config.getBgmTokenType() == BgmTokenTypeEnum.INPUT) {
+            if (newConfig.getBgmToken() != null) {
+                config.setBgmToken(newConfig.getBgmToken());
+            }
+            config.setBgmRefreshToken("");
+        }
 
         String loginUsername = config.getLogin().getUsername();
         String loginPassword = config.getLogin().getPassword();
@@ -97,22 +131,6 @@ public class ConfigService {
             if (StrUtil.isBlank(proxyHost) || Objects.isNull(proxyPort)) {
                 throw new IllegalArgumentException("代理参数不完整");
             }
-        }
-
-        ConfigUtil.sync();
-        Integer newRenameSleepSeconds = config.getRenameSleepSeconds();
-        Integer newSleep = config.getRssSleepMinutes();
-
-        // 时间间隔发生改变，重启任务
-        if (
-                !Objects.equals(newSleep, sleep) ||
-                        !Objects.equals(newRenameSleepSeconds, renameSleepSeconds)
-        ) {
-            taskService.restart();
-        }
-        // 下载工具发生改变
-        if (!download.equals(config.getDownloadToolType())) {
-            TorrentUtil.loadDownloadTool();
         }
     }
 

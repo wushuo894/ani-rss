@@ -1,18 +1,16 @@
 package ani.rss.controller;
 
 import ani.rss.annotation.Auth;
-import ani.rss.commons.GsonStatic;
 import ani.rss.entity.Ani;
 import ani.rss.entity.BgmInfo;
 import ani.rss.entity.BgmMe;
 import ani.rss.entity.Config;
 import ani.rss.entity.web.Result;
-import ani.rss.util.basic.HttpReq;
 import ani.rss.util.other.AniUtil;
+import ani.rss.util.other.BgmTokenUtil;
 import ani.rss.util.other.BgmUtil;
 import ani.rss.util.other.ConfigUtil;
 import cn.hutool.core.lang.Opt;
-import com.google.gson.JsonObject;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -87,11 +85,14 @@ public class BgmController extends BaseController {
         return Result.success(me);
     }
 
+    /**
+     * 使用已保存的应用信息换取令牌，回调成功后无需再从设置页保存。
+     */
     @Auth
     @Operation(summary = "BGM授权回调")
     @PostMapping("/bgm/oauth/callback")
     public Result<Void> callback(@RequestParam("code") String code) {
-        Config config = ConfigUtil.CONFIG;
+        Config config = ConfigUtil.snapshot();
         String bgmAppID = config.getBgmAppID();
         String bgmAppSecret = config.getBgmAppSecret();
         String bgmRedirectUri = config.getBgmRedirectUri();
@@ -104,16 +105,7 @@ public class BgmController extends BaseController {
                 "redirect_uri", bgmRedirectUri
         );
 
-        HttpReq.post("https://bgm.tv/oauth/access_token", bodyMap)
-                .then(res -> {
-                    HttpReq.assertStatus(res);
-                    JsonObject jsonObject = GsonStatic.fromJson(res.body(), JsonObject.class);
-                    String accessToken = jsonObject.get("access_token").getAsString();
-                    String refreshToken = jsonObject.get("refresh_token").getAsString();
-                    config.setBgmToken(accessToken)
-                            .setBgmRefreshToken(refreshToken);
-                });
-        ConfigUtil.sync();
+        BgmTokenUtil.exchangeToken(bodyMap);
         return Result.success("授权成功, 现在你可以关闭此窗口");
     }
 }

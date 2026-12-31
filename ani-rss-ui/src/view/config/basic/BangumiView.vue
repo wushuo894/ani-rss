@@ -102,7 +102,7 @@
         <div class="oauth-actions">
           <el-button bg
                      type="primary"
-                     :disabled="!props.config['bgmAppSecret'] || !props.config['bgmAppID']"
+                     :disabled="!props.config.bgmAppSecret || !props.config.bgmAppID || !props.config.bgmRedirectUri"
                      @click="start"
                      :loading="loading">
             获取授权
@@ -131,8 +131,8 @@
 
 <script setup>
 import BangumiMeView from "./BangumiMeView.vue";
-import {onMounted, ref} from "vue";
-import {setConfig} from "@/js/http.js";
+import {inject, onMounted, ref} from "vue";
+import {ElMessage} from "element-plus";
 import {getBaseUrl} from "@/js/global.js";
 
 let bangumiMeRef = ref()
@@ -150,20 +150,38 @@ onMounted(() => {
   setRedirectUri()
 })
 
-let loading = ref(false);
+const loading = ref(false)
+const saveConfig = inject('saveConfig')
 
-let start = () => {
-  loading.value = true;
-  setConfig(props.config)
-      .then(async res => {
-        let redirect = window.encodeURI(props.config['bgmRedirectUri'])
-        let url = `https://bgm.tv/oauth/authorize?client_id=${props.config['bgmAppID']}&response_type=code&redirect_uri=${redirect}`
-        window.open(url)
-        location.reload()
-      })
-      .finally(() => {
-        loading.value = false;
-      })
+/**
+ * 先保存 OAuth 应用信息，再在新窗口授权，原窗口保留当前设置页签。
+ */
+const start = async () => {
+  // 在点击事件内打开窗口，避免等待保存后被浏览器拦截。
+  const popup = window.open('about:blank', '_blank')
+  if (!popup) {
+    ElMessage.warning('请允许此站点打开弹出窗口后重试')
+    return
+  }
+  popup.opener = null
+  const url = new URL('https://bgm.tv/oauth/authorize')
+  url.searchParams.set('client_id', props.config.bgmAppID)
+  url.searchParams.set('response_type', 'code')
+  url.searchParams.set('redirect_uri', props.config.bgmRedirectUri)
+
+  loading.value = true
+  try {
+    if (await saveConfig()) {
+      popup.location.replace(url.href)
+    } else {
+      popup.close()
+    }
+  } catch (error) {
+    popup.close()
+    throw error
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
