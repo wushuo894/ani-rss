@@ -13,6 +13,8 @@ import cn.hutool.http.HttpUtil;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * RSS 数据源统一转换层（将 Mikan / AniBT / AnimeGarden 原始模型转换为统一结构）
@@ -21,8 +23,30 @@ public final class RssSourceConverter {
 
     private static final String BGM_SUBJECT_PREFIX = "https://bgm.tv/subject/";
     private static final String ANIBT_COVER_VARIANT = "/v4/w360.webp";
+    private static final Pattern SEASON_PATTERN = Pattern.compile("(\\d{4})[\\s-]*(\\p{L}+)");
+    private static final Comparator<RssSourceCatalog.Season> NEWEST_SEASON_FIRST =
+            Comparator.comparingInt(RssSourceConverter::seasonOrder).reversed();
 
     private RssSourceConverter() {
+    }
+
+    /**
+     * 兼容蜜柑的“2026 春”和 AniBT 的“2026春”等季度值，不改变查询参数。
+     */
+    private static int seasonOrder(RssSourceCatalog.Season season) {
+        Matcher matcher = SEASON_PATTERN.matcher(StrUtil.trimToEmpty(season.getValue()));
+        if (!matcher.matches()) {
+            return -1;
+        }
+        // 新番季度从一月冬季开始，无法识别的选项按上游相对顺序排在末尾。
+        int quarter = switch (matcher.group(2).toLowerCase(Locale.ROOT)) {
+            case "冬", "winter" -> 1;
+            case "春", "spring" -> 2;
+            case "夏", "summer" -> 3;
+            case "秋", "fall", "autumn" -> 4;
+            default -> 0;
+        };
+        return quarter == 0 ? -1 : Integer.parseInt(matcher.group(1)) * 10 + quarter;
     }
 
     /**
@@ -44,6 +68,7 @@ public final class RssSourceConverter {
                         .setYear(s.getYear())
                         .setSeason(s.getSeason())
                         .setSelected(Boolean.TRUE.equals(s.getSelect())))
+                .sorted(NEWEST_SEASON_FIRST)
                 .toList();
 
         String currentSeason = seasons.stream()
@@ -161,6 +186,7 @@ public final class RssSourceConverter {
                         .setValue(s)
                         .setLabel(s)
                         .setSelected(Objects.equals(s, currentSeason)))
+                .sorted(NEWEST_SEASON_FIRST)
                 .toList();
 
         List<RssSourceCatalog.Week> weeks = CollUtil.emptyIfNull(aniBT.getByWeekday())

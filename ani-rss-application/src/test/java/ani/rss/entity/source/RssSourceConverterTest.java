@@ -90,6 +90,31 @@ class RssSourceConverterTest {
         assertEquals("https://mikanani.me/Download/1.torrent", group.getItems().get(0).getTorrent());
     }
 
+    /**
+     * 两个源的季度格式和返回顺序不同，排序后仍应保留原始查询值和选中项。
+     */
+    @Test
+    void shouldOrderSeasonsNewestFirstAcrossSources() {
+        AniBT aniBT = new AniBT()
+                .setCurrentSeason("2026秋")
+                .setRequestedSeason("2026春")
+                .setAvailableSeasons(List.of("2025秋", "2026冬", "2026夏", "2027冬", "2026春", "2026秋"));
+        RssSourceCatalog catalog = RssSourceConverter.fromAniBT(aniBT);
+        assertEquals(List.of("2027冬", "2026秋", "2026夏", "2026春", "2026冬", "2025秋"),
+                catalog.getSeasons().stream().map(RssSourceCatalog.Season::getValue).toList());
+        assertEquals("2026春", catalog.getCurrentSeason());
+        assertTrue(catalog.getSeasons().get(3).getSelected());
+
+        Mikan mikan = new Mikan().setSeasons(List.of(
+                new Mikan.Season().setSeasonLabel("2026 秋").setSelect(true),
+                new Mikan.Season().setSeasonLabel("2027 冬"),
+                new Mikan.Season().setSeasonLabel("2026 春")));
+        RssSourceCatalog mikanCatalog = RssSourceConverter.fromMikan(mikan);
+        assertEquals(List.of("2027 冬", "2026 秋", "2026 春"),
+                mikanCatalog.getSeasons().stream().map(RssSourceCatalog.Season::getValue).toList());
+        assertEquals("2026 秋", mikanCatalog.getCurrentSeason());
+    }
+
     @Test
     void shouldConvertAniBTCatalogAndGroups() {
         AniBT aniBT = new AniBT()
