@@ -164,7 +164,8 @@ public class BgmUtil {
             String bangumiId = AniUtil.getBangumiId(ani);
             Assert.notBlank(bangumiId, "无法取得 bangumiId, {}", ani.getTitle());
             MikanService.getMikanInfo(ani, "");
-            bgmUrl = ani.getUrl();
+            // 蜜柑详情补全的是 Bangumi 条目链接，原始 RSS 地址只包含蜜柑编号。
+            bgmUrl = ani.getBgmUrl();
         }
         return getSubjectId(bgmUrl);
     }
